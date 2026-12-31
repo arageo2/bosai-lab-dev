@@ -2,7 +2,7 @@
 開発中の版。学校の座標はすべて仮で、確認が済んでいない（D26）。授業や避難の判断には使わない。GitHub Pages では配信しない。
 
 ## 開き方
-`BosaiLab_S4-4_dev.html` を Chrome か Edge で開く。標高・航空写真・洪水・土地の成り立ち（治水地形分類図）は HTML に内蔵しているので、通信がなくても出る。土砂災害、雨水の浸水、高潮、津波、今の地図、昔の地図は配信元から読む。
+`BosaiLab_S4-4_dev.html` を Chrome か Edge で開く。標高・航空写真・洪水・雨水の浸水・高潮・津波・土地の成り立ち（治水地形分類図）は HTML に内蔵しているので、通信がなくても出る。土砂災害、今の地図、昔の地図は配信元から読む。
 アドレスの末尾に `?net` を付けると、内蔵の画像を使わず、すべて配信元から読む。「端末の試験」を押すと、表示までの時間、回転のなめらかさ、通信の可否を測れる（結果は送信も保存もしない）。
 立体を使わない表示を試すときは、アドレスの末尾に `?flat` を付ける。
 
@@ -20,7 +20,8 @@
 - `npm run build` → `dist/dev/BosaiLab_S4-4_dev.html`（使う画像を取得して内蔵する。画像は `tiles-cache/` に置き、リポジトリには入れない）
 - `npm run build:public` → 仮の座標や未確認の範囲が1つでもあれば失敗する（今は必ず失敗するのが正しい）
 - `npm test`（通信なし。指示書第6章の値、64通り、public の失敗）
-- `npm run test:ui`（Playwright と Chromium が要る。写真は `dist/shots/`）。`bash tests/all.sh` は4つに分けて同時に動かす
+- `mkdir -p dist && npm run test:ui`（Playwright と Chromium が要る。写真は `dist/shots/`）。`bash tests/all.sh` は4つに分けて同時に動かし、1つでも不合格か中断があれば終了コード1で終わる
+- 組み立て直した HTML は、取得日・作成日と画像を入れる順番がちがうため、バイト単位では一致しない。中身は `node tests/same.mjs A.html B.html` でくらべる
 - `bash tests/probe.sh`（全データの取得可否）
 
 ## 中身

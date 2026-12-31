@@ -3,7 +3,8 @@ import fs from 'node:fs'; import { execFile } from 'node:child_process'; import 
 const dir = fileURLToPath(new URL('.cache/', import.meta.url)), shots = process.argv[2] || fileURLToPath(new URL('../dist/shots/', import.meta.url)); fs.mkdirSync(dir, { recursive: true }); fs.mkdirSync(shots, { recursive: true });
 const H = { 'access-control-allow-origin': '*' };
 const hosts = new Set(), busy = new Map();
-const curl = (u, f) => busy.get(u) ?? busy.set(u, new Promise(d => execFile('curl', ['-s', '-m', '20', '-o', f + '.tmp', '-w', '%{http_code}', u], (e, out) => { if (out === '200') fs.renameSync(f + '.tmp', f); else fs.rmSync(f + '.tmp', { force: true }); busy.delete(u); d(out); }))).get(u);
+const TMP = `.${process.pid}.tmp`; // 同時に動かしても、仮のファイルがぶつからないようにする
+const curl = (u, f) => busy.get(u) ?? busy.set(u, new Promise(d => execFile('curl', ['-s', '-m', '20', '-o', f + TMP, '-w', '%{http_code}', u], (e, out) => { if (out === '200') fs.renameSync(f + TMP, f); else fs.rmSync(f + TMP, { force: true }); busy.delete(u); d(out); }))).get(u);
 const cached = (rule = () => null) => page => page.route(/^https?:/, async r => {
   const u = r.request().url(); hosts.add(new URL(u).host); const x = rule(u); if (x === 'fail') return r.abort('connectionfailed'); if (x) return r.fulfill(x);
   if (/ktgis/.test(u)) return new Promise(d => execFile('curl', ['-s', '-f', '-m', '20', u], { encoding: 'buffer', maxBuffer: 1e7 }, (e, o) => d(e ? r.abort('connectionfailed') : r.fulfill({ status: 200, headers: { ...H, 'content-type': 'image/png' }, body: o }))));
@@ -37,7 +38,7 @@ const jobs = [
     ok('内蔵・通信なし：読もうとするのは土砂の図だけ。土砂は「読みこめません」', seen.length > 0 && seen.every(u => /\/raster\/05_/.test(u)) && j.cards.slide === '読みこめません' && /^一部の地図を読みこめませんでした　土砂災害 3枚。災害が/.test(j.note), `${seen.length}回　${j.note.slice(0, 40)}`);
     ok('内蔵：取得日を示す', /に取得し、内蔵した画像/.test(j.text)); await P.screenshot({ path: shots + '12_内蔵_通信なし.png' }); await q.close(); },
   async () => { const q = await open({ browser: B, route: cached(), dpr: 1 }), P = q.page; const same = await P.evaluate(() => { const o = BL.survey('flood'); return +(o.colored / o.total * 100).toFixed(1); }); ok('内蔵と通信で洪水の読取りが同じ', same === 96.3, same + '%');
-    await P.click('[data-b2=open]'); await P.evaluate(() => BL.runSpin(1500)); await P.click('[data-b2=net]'); await P.waitForFunction(() => BL.bench.net, null, { timeout: 30000 }); await P.waitForTimeout(200);
+    await P.click('[data-b2=open]'); await P.evaluate(() => BL.runSpin(4000)); await P.click('[data-b2=net]'); await P.waitForFunction(() => BL.bench.net, null, { timeout: 30000 }); await P.waitForTimeout(200);
     const t = await P.locator('#bench textarea').inputValue(); ok('端末の試験：表示・回転・通信の結果が出る', /立体の形 [\d.]+秒／写真と洪水 [\d.]+秒/.test(t) && (t.match(/1秒に\d+コマ/g) || []).length === 2 && /地理院タイル ○.*ハザードマップ ○.*今昔マップ ○/.test(t), '\n' + t);
     await P.click('[data-b2=copy]'); await P.waitForTimeout(200); ok('結果をコピー', /コピーしました/.test(await P.locator('#bench').innerText())); await P.screenshot({ path: shots + '13_端末の試験.png' });
     ok('試験のあと、もとの向きと操作に戻る', await P.evaluate(() => !document.querySelector('#app').inert && Math.abs(BL.cam.th - .5) < 1e-6)); await P.click('[data-b2=close]'); ok('試験の画面をとじる', await P.locator('#bench').isHidden()); await q.close(); },
