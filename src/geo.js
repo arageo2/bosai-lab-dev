@@ -95,5 +95,5 @@ export function landClass(px, i, j) {
   for (const [c, v] of n) if (v / t >= .8) return c;
   return null;
 }
-/** 断面図の目もり。低い所が読めるよう、いちばん低い所から 30 m 分だけを見せる */
-export const sectionRange = hs => { const v = hs.filter(Number.isFinite); if (!v.length) return null; const lo = Math.floor(Math.min(...v) / 5) * 5; return { lo, hi: lo + 30, cut: Math.max(...v) > lo + 30 }; };
+/** 断面図の目もり。低い所が読めるよう、いちばん低い所から 30 m 分を見せる。学校（here）がそれより高いときは、学校が入る高さまで広げる */
+export const sectionRange = (hs, here) => { const v = hs.filter(Number.isFinite); if (!v.length) return null; const lo = Math.floor(Math.min(...v) / 5) * 5, hi = Math.max(lo + 30, Number.isFinite(here) ? Math.ceil((here + 5) / 10) * 10 : 0); return { lo, hi, cut: Math.max(...v) > hi }; };

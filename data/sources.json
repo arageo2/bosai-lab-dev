@@ -162,6 +162,21 @@
    "slide": "https://www.city.atsugi.kanagawa.jp/bousai/hazardmap/20170.html",
    "inland": "https://www.city.atsugi.kanagawa.jp/bousai/hazardmap/20171.html",
    "source": "ハザードマップポータルサイト「わがまちハザードマップ」リンク先一覧（洪水・内水・土砂は2026-11-27更新）"
+  },
+  "atsugi": {
+   "name": "厚木市",
+   "flood": "https://www.city.atsugi.kanagawa.jp/bousai/hazardmap/20172.html",
+   "slide": "https://www.city.atsugi.kanagawa.jp/bousai/hazardmap/20170.html",
+   "inland": "https://www.city.atsugi.kanagawa.jp/bousai/hazardmap/20171.html",
+   "source": "ハザードマップポータルサイト「わがまちハザードマップ」リンク先一覧（洪水・内水・土砂は2026-11-27更新）"
+  },
+  "seisho": {
+   "name": "小田原市",
+   "flood": "https://www.city.odawara.kanagawa.jp/field/disaster/disaster/allhazardmap.html",
+   "slide": "https://www.city.odawara.kanagawa.jp/field/disaster/disaster/allhazardmap.html",
+   "tsunami": "https://www.city.odawara.kanagawa.jp/field/disaster/disaster/allhazardmap.html",
+   "surge": "https://www.city.odawara.kanagawa.jp/field/disaster/disaster/allhazardmap.html",
+   "source": "ハザードマップポータルサイト「わがまちハザードマップ」リンク先一覧（内水の掲載はなし）"
   }
  },
  "credits": [

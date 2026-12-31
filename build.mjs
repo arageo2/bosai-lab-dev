@@ -15,10 +15,10 @@ const cfg = {
 };
 const strip = s => s.replace(/^import .*$/gm, '').replace(/^export (?=const|function|class|async)/gm, '');
 const js = ['geo', 'judge', 'tiles', 'scene', 'app', 'bench'].map(n => strip(rd(`src/${n}.js`))).join('\n');
-/* --embed：1校で使う画像を HTML に内蔵する。利用条件への同意が要る土砂の図（noEmbed）は入れない。取得した画像は tiles-cache/ に置く */
+/* --embed：使う学校の画像を HTML に内蔵する。隣り合う学校で重なる画像は1回だけ入れる。利用条件への同意が要る土砂の図（noEmbed）は入れない。取得した画像は tiles-cache/ に置く */
 let tiles = '';
 if (process.argv.includes('--embed')) {
-  const dir = new URL('tiles-cache/', root), t = {}, ages = [], list = cfg.schools.flatMap(s => neededTiles(makeArea(s, s.area), src.layers)).filter(([k]) => !src.layers[k].noEmbed); fs.mkdirSync(dir, { recursive: true });
+  const dir = new URL('tiles-cache/', root), t = {}, ages = [], list = [...new Map(cfg.schools.flatMap(s => neededTiles(makeArea(s, s.area), src.layers)).filter(([k]) => !src.layers[k].noEmbed).map(t => [t.join('/'), t])).values()]; fs.mkdirSync(dir, { recursive: true });
   const get = async ([k, z, x, y]) => {
     const key = `${k}/${z}/${x}/${y}`, f = new URL(key.replace(/\//g, '_'), dir), no = new URL(f.href + '.404'), url = src.layers[k].url.replace('{z}', z).replace('{x}', x).replace('{y}', y);
     if (!fs.existsSync(f) && !fs.existsSync(no)) {
