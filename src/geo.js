@@ -43,15 +43,20 @@ export function demValue(r, g, b, a = 255) {
   if (a === 0 || n === 8388608) return NaN;
   return (n > 8388608 ? n - 16777216 : n) / 100;
 }
-/** 浸水深の配信図の色。洪水図の凡例で確認した値だけ。[下限, 上限, 色, 名前] */
+/** 浸水深の配信図の色。公式の凡例画像（shinsui_legend3.png：洪水・高潮・津波、naisui_legend.png：雨水の浸水）の画素で確認した値だけ。[下限, 上限, 色, 名前] */
 export const DEPTH = [
   [0, .3, [255, 255, 179], '0.3 m未満'], [0, .5, [247, 245, 169], '0.5 m未満'], [.5, 1, [248, 225, 166], '0.5〜1 m'],
   [.5, 3, [255, 216, 192], '0.5〜3 m'], [3, 5, [255, 183, 183], '3〜5 m'], [5, 10, [255, 145, 145], '5〜10 m'],
   [10, 20, [242, 133, 201], '10〜20 m'], [20, 99, [220, 122, 220], '20 m以上']
 ].map(([lo, hi, rgb, name], id) => ({ lo, hi, rgb, name, id }));
-/** 1画素を読む。返り値：null=色なし ／ {hold:true}=凡例と一致しない色 ／ 区分 */
+/** 雨水の浸水だけは、公式の凡例の下の2段が 0.1 m から始まる（0.1 m 未満は色がつかない） */
+export const DEPTH_INLAND = DEPTH.map(c => c.lo === 0 ? { ...c, lo: .1, name: `0.1〜${c.hi} m` } : c);
+/** 図ごとの凡例。src は sources.json の1層。凡例を確かめていない層は null（色があることだけ分かる） */
+export const legendFor = src => src.kind === 'zone' ? src.zones ??= src.colors.map((rgb, i) => ({ rgb, name: src.name + (i ? '（特別警戒区域）' : '（警戒区域）'), hi: i })) : src.legend !== 'confirmed' ? null : src.low ? DEPTH_INLAND : DEPTH;
+/** 1画素を読む。返り値：null=色なし ／ {hold:true}=凡例と一致しない色、すきとおった色 ／ 区分 */
 export function depthClass(r, g, b, a, legend = DEPTH) {
   if (a === 0) return null;
+  if (a < 255) return { hold: true, rgb: [r, g, b] };
   return legend && legend.find(c => c.rgb[0] === r && c.rgb[1] === g && c.rgb[2] === b) || { hold: true, rgb: [r, g, b] };
 }
 /**
@@ -95,5 +100,9 @@ export function landClass(px, i, j) {
   for (const [c, v] of n) if (v / t >= .8) return c;
   return null;
 }
-/** 断面図の目もり。低い所が読めるよう、いちばん低い所から 30 m 分を見せる。学校（here）がそれより高いときは、学校が入る高さまで広げる */
-export const sectionRange = (hs, here) => { const v = hs.filter(Number.isFinite); if (!v.length) return null; const lo = Math.floor(Math.min(...v) / 5) * 5, hi = Math.max(lo + 30, Number.isFinite(here) ? Math.ceil((here + 5) / 10) * 10 : 0); return { lo, hi, cut: Math.max(...v) > hi }; };
+/** 断面図の目もり。full＝いちばん高い所まで全部見せる。そうでなければ低い所が読めるよう、いちばん低い所から 30 m 分を見せ、学校（here）がそれより高いときは、学校が入る高さまで広げる */
+export const sectionRange = (hs, here, full) => { const v = hs.filter(Number.isFinite); if (!v.length) return null; const lo = Math.floor(Math.min(...v) / 5) * 5, hi = Math.max(lo + 30, Number.isFinite(here) ? Math.ceil((here + 5) / 10) * 10 : 0, full ? Math.ceil((Math.max(...v) + 1) / 10) * 10 : 0); return { lo, hi, cut: Math.max(...v) > hi }; };
+/** 断面に書いてよい川の印だけを返す。学校と同じ緯度で測った記録（出典、読んだ日、許す差）がそろわないもの、緯度がちがうものは出さない */
+export const riverMarks = (list, lat) => (list || []).filter(m => m && m.name && m.source && m.read && m.toleranceM > 0 && Number.isFinite(m.west) && Number.isFinite(m.east) && m.west < m.east && Math.abs(m.lat - lat) < 1e-6);
+/** きりのよい長さ（km）。max 以下でいちばん長いもの */
+export const niceKm = max => [5, 2, 1, .5, .2, .1, .05].find(v => v <= max) || .02;

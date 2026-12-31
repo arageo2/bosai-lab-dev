@@ -18,7 +18,18 @@
    "zShow": 15,
    "name": "川の洪水",
    "kind": "depth",
-   "legend": "confirmed"
+   "legend": "confirmed",
+   "info": {
+    "full": "洪水浸水想定区域（想定最大規模）",
+    "scale": "想定最大規模の雨",
+    "maker": "国土交通省各地方整備局等、都道府県",
+    "start": "配信開始 2020-03-17。元の図の作成年は川ごとにちがう（未確認）",
+    "note": "国管理と都道府県管理の川をまとめた図。図のない川もある",
+    "terms": "ハザードマップポータルサイト利用規約（2024-12-09改定）。公共データ利用規約（第1.0版）。出典と加工したことを示して利用",
+    "page": "https://disaportal.gsi.go.jp/hazardmap/copyright/opendata.html",
+    "read": "2026-12-31"
+   },
+   "legendUrl": "https://disaportal.gsi.go.jp/hazardmap/copyright/img/shinsui_legend3.png"
   },
   "slide1": {
    "url": "https://disaportaldata.gsi.go.jp/raster/05_dosekiryukeikaikuiki/{z}/{x}/{y}.png",
@@ -28,17 +39,20 @@
    "zShow": 14,
    "kind": "zone",
    "colors": [
-    [
-     230,
-     200,
-     50
-    ],
-    [
-     165,
-     0,
-     33
-    ]
-   ]
+    [230, 200, 50],
+    [165, 0, 33]
+   ],
+   "info": {
+    "full": "土砂災害警戒区域（土石流）",
+    "scale": "指定された区域（深さや強さではない）",
+    "maker": "国土数値情報（令和7年度土砂災害警戒区域）をもとに国土地理院が加工",
+    "start": "配信開始 2026-08-06。令和7年度版",
+    "note": "公式の凡例には「指定予定」（点線で囲んだうすい色）もある。うすい色は判断しない",
+    "page": "https://disaportal.gsi.go.jp/hazardmap/copyright/opendata.html",
+    "read": "2026-12-31",
+    "terms": "国土数値情報の利用規約と、都道府県ごとの利用条件への同意が必要。HTMLに内蔵しない"
+   },
+   "legendUrl": "https://disaportal.gsi.go.jp/hazardmap/copyright/img/keikai_dosekiryu.png"
   },
   "slide2": {
    "url": "https://disaportaldata.gsi.go.jp/raster/05_kyukeishakeikaikuiki/{z}/{x}/{y}.png",
@@ -48,17 +62,20 @@
    "zShow": 14,
    "kind": "zone",
    "colors": [
-    [
-     250,
-     230,
-     0
-    ],
-    [
-     250,
-     40,
-     0
-    ]
-   ]
+    [250, 230, 0],
+    [250, 40, 0]
+   ],
+   "info": {
+    "full": "土砂災害警戒区域（急傾斜地の崩壊）",
+    "scale": "指定された区域（深さや強さではない）",
+    "maker": "国土数値情報（令和7年度土砂災害警戒区域）をもとに国土地理院が加工",
+    "start": "配信開始 2026-08-06。令和7年度版",
+    "note": "公式の凡例には「指定予定」（点線で囲んだうすい色）もある。うすい色は判断しない",
+    "page": "https://disaportal.gsi.go.jp/hazardmap/copyright/opendata.html",
+    "read": "2026-12-31",
+    "terms": "国土数値情報の利用規約と、都道府県ごとの利用条件への同意が必要。HTMLに内蔵しない"
+   },
+   "legendUrl": "https://disaportal.gsi.go.jp/hazardmap/copyright/img/keikai_kyukeisya.png"
   },
   "slide3": {
    "url": "https://disaportaldata.gsi.go.jp/raster/05_jisuberikeikaikuiki/{z}/{x}/{y}.png",
@@ -68,17 +85,20 @@
    "zShow": 14,
    "kind": "zone",
    "colors": [
-    [
-     255,
-     153,
-     0
-    ],
-    [
-     180,
-     0,
-     40
-    ]
-   ]
+    [255, 153, 0],
+    [180, 0, 40]
+   ],
+   "info": {
+    "full": "土砂災害警戒区域（地すべり）",
+    "scale": "指定された区域（深さや強さではない）",
+    "maker": "国土数値情報（令和7年度土砂災害警戒区域）をもとに国土地理院が加工",
+    "start": "配信開始 2026-08-06。令和7年度版",
+    "note": "公式の凡例には「指定予定」（点線で囲んだうすい色）もある。うすい色は判断しない",
+    "page": "https://disaportal.gsi.go.jp/hazardmap/copyright/opendata.html",
+    "read": "2026-12-31",
+    "terms": "国土数値情報の利用規約と、都道府県ごとの利用条件への同意が必要。HTMLに内蔵しない"
+   },
+   "legendUrl": "https://disaportal.gsi.go.jp/hazardmap/copyright/img/keikai_jisuberi.png"
   },
   "inland": {
    "url": "https://disaportaldata.gsi.go.jp/raster/02_naisui_data/{z}/{x}/{y}.png",
@@ -86,7 +106,19 @@
    "name": "雨水の浸水",
    "legend": "confirmed",
    "zShow": 14,
-   "kind": "depth"
+   "kind": "depth",
+   "info": {
+    "full": "内水（雨水出水）浸水想定区域",
+    "scale": "市町村ごとに決めた雨（条件は未確認）",
+    "maker": "市町村（65市町村を掲載）",
+    "start": "配信開始 2023-12-20。元の図の作成年は未確認",
+    "note": "深さ0.1 m未満は、色がつかない。川や高潮の浸水はふくまない",
+    "terms": "ハザードマップポータルサイト利用規約（2024-12-09改定）。公共データ利用規約（第1.0版）。出典と加工したことを示して利用",
+    "page": "https://disaportal.gsi.go.jp/hazardmap/copyright/opendata.html",
+    "read": "2026-12-31"
+   },
+   "legendUrl": "https://disaportal.gsi.go.jp/hazardmap/copyright/img/naisui_legend.png",
+   "low": 0.1
   },
   "surge": {
    "url": "https://disaportaldata.gsi.go.jp/raster/03_hightide_l2_shinsuishin_data/{z}/{x}/{y}.png",
@@ -94,7 +126,18 @@
    "name": "高潮",
    "legend": "confirmed",
    "zShow": 14,
-   "kind": "depth"
+   "kind": "depth",
+   "info": {
+    "full": "高潮浸水想定区域",
+    "scale": "都道府県が決めた高潮の条件（詳しくは未確認）",
+    "maker": "都道府県（18都道府県26沿岸を掲載）",
+    "start": "配信開始 2020-10-08。元の図の作成年は未確認",
+    "note": "図を作っている途中の都道府県もある",
+    "terms": "ハザードマップポータルサイト利用規約（2024-12-09改定）。公共データ利用規約（第1.0版）。出典と加工したことを示して利用",
+    "page": "https://disaportal.gsi.go.jp/hazardmap/copyright/opendata.html",
+    "read": "2026-12-31"
+   },
+   "legendUrl": "https://disaportal.gsi.go.jp/hazardmap/copyright/img/shinsui_legend3.png"
   },
   "tsunami": {
    "url": "https://disaportaldata.gsi.go.jp/raster/04_tsunami_newlegend_data/{z}/{x}/{y}.png",
@@ -102,7 +145,18 @@
    "name": "津波",
    "legend": "confirmed",
    "zShow": 14,
-   "kind": "depth"
+   "kind": "depth",
+   "info": {
+    "full": "津波浸水想定",
+    "scale": "都道府県が決めた最大クラスの津波（詳しくは未確認）",
+    "maker": "都道府県（40都道府県を掲載）",
+    "start": "配信開始 2020-04-10。元の図の作成年は未確認",
+    "note": "許可のある都道府県の図だけが配信される",
+    "terms": "ハザードマップポータルサイト利用規約（2024-12-09改定）。公共データ利用規約（第1.0版）。出典と加工したことを示して利用",
+    "page": "https://disaportal.gsi.go.jp/hazardmap/copyright/opendata.html",
+    "read": "2026-12-31"
+   },
+   "legendUrl": "https://disaportal.gsi.go.jp/hazardmap/copyright/img/shinsui_legend3.png"
   },
   "land": {
    "url": "https://cyberjapandata.gsi.go.jp/xyz/lcmfc2/{z}/{x}/{y}.png",

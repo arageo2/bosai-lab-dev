@@ -1,9 +1,10 @@
 /* 指示書 第6章の試験（通信なし）。画像は v0.5.0 に内蔵されていたズーム14のもの */
 import test from 'node:test'; import assert from 'node:assert/strict';
 import fs from 'node:fs'; import { spawnSync } from 'node:child_process'; import pngjs from 'pngjs';
-import { tileXY, metersPerPixel, demValue, survey, depthClass, DEPTH, landClass, LAND, elevClass, elevName, ELEV, sectionRange } from '../src/geo.js';
-import { AX, judge } from '../src/judge.js'; import { releaseProblems } from '../src/release.js';
+import { tileXY, metersPerPixel, demValue, survey, depthClass, DEPTH, landClass, LAND, elevClass, elevName, ELEV, sectionRange, riverMarks, niceKm, legendFor } from '../src/geo.js';
+import { AX, judge, zoneState, zoneSum, zonePixel } from '../src/judge.js'; import { releaseProblems, publicSchools } from '../src/release.js'; import { pack, buildPub, csvOf, KEYS } from './pub.mjs';
 const root = new URL('..', import.meta.url), data = JSON.parse(fs.readFileSync(new URL('data/schools.dev.json', root)));
+const SRC = JSON.parse(fs.readFileSync(new URL('data/sources.json', root))).layers;
 const cache = {};
 const px = k => (i, j) => {
   const key = `${k}-14-${i >> 8}-${j >> 8}`, f = new URL(`tests/fixtures/${key}.png`, root);
@@ -30,16 +31,57 @@ test('dev：範囲が未確認なら「仮」付きで読む。欠けや失敗�
 });
 test('標高の欠測は 0 m にしない', () => { assert.ok(Number.isNaN(demValue(128, 0, 0))); assert.equal(demValue(0, 0, 0), 0); assert.equal(demValue(255, 255, 255), -.01); });
 test('凡例にない色は推定しない', () => { assert.equal(depthClass(255, 216, 193, 255).hold, true); assert.equal(depthClass(1, 2, 3, 0), null); assert.equal(DEPTH.length, 8); });
-test('public の組み立ては、仮の座標のままでは失敗する', () => {
-  assert.ok(releaseProblems('public', data).length >= 3); assert.deepEqual(releaseProblems('dev', data), []);
+test('public の組み立ては、承認台帳がなければ失敗する（仮のデータで代用しない）', () => {
+  assert.ok(releaseProblems('public', data).length >= 1); assert.deepEqual(releaseProblems('dev', data), []);
   const r = spawnSync(process.execPath, ['build.mjs', '--release', 'public'], { cwd: root, encoding: 'utf8' });
-  assert.notEqual(r.status, 0); assert.match(r.stderr, /位置が未確認/); assert.ok(!fs.existsSync(new URL('dist/public', root)));
+  assert.equal(r.status, 1); assert.match(r.stderr, /公開承認の台帳/); assert.ok(!fs.existsSync(new URL('dist/public', root))); assert.ok(!fs.existsSync(new URL('data/public', root)));
 });
-test('public：1つだけ未確認でも失敗し、全部そろえば通る', () => {
-  const good = { release: 'public', schools: [{ id: 'x', status: 'confirmed', coverage: { flood: 'inside', shake: 'link_only' } }] };
-  assert.deepEqual(releaseProblems('public', good), []);
-  good.schools[0].coverage.surge = 'unverified'; assert.equal(releaseProblems('public', good).length, 1);
+/* ----- S7 G02：公開ゲート。架空の2校の正しい一式から、1か所だけこわす ----- */
+const no = (n, f, re) => test(`G02 拒否：${n}`, () => { const p = releaseProblems('public', pack(f)); assert.ok(p.length > 0, '通ってしまった'); if (re) assert.match(p.join('\n'), re); });
+test('G02 正例：架空の正しい一式は通り、本物の build.mjs でも組み立てられる', () => {
+  assert.deepEqual(releaseProblems('public', pack()), []); assert.deepEqual(publicSchools(pack()).map(s => [s.id, s.lon, s.lat]), [['kaku1', 139.123456, 35.654321], ['kaku2', 139.223456, 35.754321]]);
+  const b = buildPub(); try { assert.equal(b.status, 0, b.err); const h = fs.readFileSync(b.html, 'utf8'); assert.ok(h.includes('139.123456') && !data.schools.some(s => h.includes(String(s.lon)) || h.includes(s.name)) && /<title>防災ラボ<\/title>/.test(h)); } finally { b.clean(); }
 });
+for (const k of KEYS) { // 2校目だけをこわす（S5 の反例と同じ）
+  no(`${k} の範囲を消す`, g => { delete g.ledger.schools[1].coverage[k]; }, new RegExp(`kaku2：${k} の対象範囲の記録がありません`)); no(`${k} の範囲が null`, g => { g.ledger.schools[1].coverage[k] = null; }, /正しくありません/); no(`${k} の範囲が unverified`, g => { g.ledger.schools[1].coverage[k] = 'unverified'; }, /正しくありません/);
+  no(`${k} の範囲が知らない値`, g => { g.ledger.schools[1].coverage[k] = 'ok'; }, /正しくありません/); no(`${k} の根拠を消す`, g => { delete g.ledger.schools[1].evidence[k]; }, /根拠がありません/); no(`${k} の根拠が未承認`, g => { g.ledger.schools[1].evidence[k].approved = 'true'; }, /承認されていません/);
+  if (k !== 'shake') no(`${k} に link_only`, g => { g.ledger.schools[1].coverage[k] = 'link_only'; }, /正しくありません/); else no('shake に inside', g => { g.ledger.schools[1].coverage.shake = 'inside'; }, /正しくありません/);
+}
+no('範囲をまるごと消す', g => { delete g.ledger.schools[1].coverage; }); no('範囲が空', g => { g.ledger.schools[1].coverage = {}; }); no('範囲が配列', g => { g.ledger.schools[1].coverage = KEYS; }); no('根拠をまるごと消す', g => { delete g.ledger.schools[1].evidence; });
+no('知らない災害の項目', g => { g.ledger.schools[0].coverage.volcano = 'none'; }, /知らない災害/); no('継承した値でごまかす', g => { g.ledger.schools[1].coverage = Object.create(g.ledger.schools[0].coverage); }, /記録がありません/);
+no('位置が仮', g => { g.ledger.schools[1].status = 'provisional'; }, /位置が未確認/); no('仮の点と同じ座標', g => { g.rows[1][3] = String(data.schools[0].lon); g.rows[1][4] = String(data.schools[0].lat); }, /仮の点と同じ/); no('台帳に座標を書く', g => { g.ledger.schools[0].lon = 139.1; }, /座標を書かないで/);
+for (const v of ['', 'NaN', 'Infinity', '1e2', '39.1', '0x8b']) no(`座標が「${v}」`, g => { g.rows[0][3] = v; }, /座標が正しくありません/);
+no('S2 の出力がない', g => { g.csv = ''; }); no('S2 の見出しがちがう', g => { g.csv = csvOf(g.rows).replace('point', 'pt'); }); no('S2 の出力を書きかえた（SHA-256 不一致）', g => { g.badSha = true; g.ledger.s2.sha256 = 'a'.repeat(64); }, /SHA-256/); no('S2 に点がない', g => { g.rows = []; });
+no('台帳にない点が S2 にある', g => { g.ledger.schools.pop(); }, /対応しません/); no('S2 にない点を台帳に書く', g => { g.rows.pop(); }, /対応する校地と点がありません/); no('版がちがう', g => { g.rows[0][1] = 'X0'; }); no('同じ校地が2回', g => { g.rows[1][0] = 'A'; }, /2回/); no('確認者が一覧にない', g => { g.rows[0][7] = 'T999'; }, /確認者/); no('承認より後の確認日', g => { g.rows[0][8] = '2026-10-03'; }, /確認日/); no('ありえない日付', g => { g.rows[0][8] = '2026-02-30'; }, /確認日/); no('証跡が http', g => { g.rows[0][6] = 'http://audit.invalid/a'; }, /証跡/); no('利用形態がちがう', g => { g.rows[0][9] = 'presentation'; }, /利用形態/);
+no('台帳がない', g => { g.ledger = null; }, /台帳/); no('公開承認がない', g => { delete g.ledger.approval; }, /公開承認/); no('公開承認が文字の true', g => { g.ledger.approval.approved = 'true'; }, /公開承認/); no('未来の承認', g => { g.ledger.approval.date = '2099-01-01'; }, /公開承認/); no('資料の記録が1つ欠ける', g => { delete g.ledger.layers.surge; }, /資料 surge/); no('凡例が未確認', g => { g.ledger.layers.inland.legend = 'assumed'; }, /凡例/); no('利用条件が未承認', g => { g.ledger.layers.slide1.terms = 'unknown'; }, /利用条件/); no('学校が0校', g => { g.ledger.schools = []; g.rows = []; }); no('見せる範囲がない', g => { delete g.areas.areas.kaku2; }, /見せる範囲/);
+test('G02 本物の build.mjs：2校目の洪水の欄だけ消すと、終了コード1で HTML を作らない（S5 C5 の反例）', () => { const b = buildPub(g => { delete g.ledger.schools[1].coverage.flood; }); try { assert.equal(b.status, 1); assert.equal(b.html, null); assert.match(b.err, /kaku2：flood/); } finally { b.clean(); } });
+/* ----- S7 G03：土砂災害。3種類の欠けを消さない ----- */
+const Z = SRC.slide1, zl = legendFor(Z), Y = [230, 200, 50, 255], RD = [165, 0, 33, 255], T0 = [0, 0, 0, 0], ODD = [7, 8, 9, 255];
+const at = (f, far = f) => zoneState(survey((i, j) => (i === 100 && j === 100 || Math.abs(i - 100) + Math.abs(j - 100) === 1) ? f : far, 100.5, 100.5, 8, zl));
+test('G03 1種類の状態：色、境目、色なし、知らない色、一部欠け、図なし、失敗', () => {
+  assert.equal(at(Y), 'color'); assert.equal(at(T0), 'none'); assert.equal(at(ODD), 'unknown'); assert.equal(at([...Y.slice(0, 3), 204]), 'unknown'); assert.equal(at('absent'), 'absent'); assert.equal(at('fail'), 'fail'); assert.equal(at(T0, 'absent'), 'part'); assert.equal(at(T0, 'fail'), 'part'); assert.equal(at(Y, 'fail'), 'color'); assert.equal(zoneState(null), 'load');
+  assert.equal(zoneState(survey(i => i <= 100 ? Y : T0, 100.5, 100.5, 8, zl)), 'edge'); assert.equal(zoneState(survey(i => i <= 100 ? T0 : Y, 100.5, 100.5, 8, zl)), 'edge');
+});
+test('G03 まとめ：全部の組合せ（8×8×8＝512通り）で、「色なし」は3種類すべて有効で着色なしのときだけ', () => {
+  const K = ['color', 'edge', 'none', 'unknown', 'part', 'absent', 'fail', 'load']; let blank = 0, n = 0;
+  for (const a of K) for (const b of K) for (const c of K) { n++; const r = zoneSum([a, b, c]), s = [a, b, c]; if (r.v === '色なし') { blank++; assert.deepEqual(s, ['none', 'none', 'none']); } if (/着色あり|区域の色あり/.test(r.v)) assert.ok(s.includes('color')); if (r.v === '区域の色あり') assert.ok(s.every(q => q === 'color' || q === 'none')); if (s.includes('color') && !s.includes('load') && s.some(q => q !== 'color' && q !== 'none')) assert.equal(r.v, '着色あり（ほかの区分は未確認）'); }
+  assert.equal(n, 512); assert.equal(blank, 1); assert.equal(zoneSum(['none', 'none']).v, '一部保留'); assert.equal(zoneSum([]).hold, true);
+  assert.equal(zoneSum(['none', 'none', 'absent']).v, '一部保留'); assert.equal(zoneSum(['none', 'none', 'part']).v, '一部保留'); assert.equal(zoneSum(['none', 'none', 'unknown']).v, '一部保留');
+});
+test('G03 1点の読取り：知らない色、すきとおった色を区域と言わない', () => { assert.deepEqual(zonePixel(Y, zl), { s: 'color', name: '土石流（警戒区域）' }); assert.deepEqual(zonePixel(RD, zl), { s: 'color', name: '土石流（特別警戒区域）' }); assert.equal(zonePixel(ODD, zl).s, 'unknown'); assert.equal(zonePixel([230, 200, 50, 204], zl).s, 'unknown'); assert.equal(zonePixel([250, 230, 0, 255], zl).s, 'unknown'); assert.equal(zonePixel(T0, zl).s, 'none'); assert.equal(zonePixel('absent', zl).s, 'absent'); assert.equal(zonePixel(undefined, zl).s, 'fail'); });
+/* ----- S7 G06：図ごとの凡例。値は公式の凡例画像から読んだもの（2026-12-31） ----- */
+test('G06 図ごとの凡例：公式の色と深さ。雨水の浸水だけ 0.1 m から', () => {
+  const official = { '255,255,179': '0.3 m未満', '247,245,169': '0.5 m未満', '248,225,166': '0.5〜1 m', '255,216,192': '0.5〜3 m', '255,183,183': '3〜5 m', '255,145,145': '5〜10 m', '242,133,201': '10〜20 m', '220,122,220': '20 m以上' };
+  for (const k of ['flood', 'surge', 'tsunami', 'inland']) for (const [c, n] of Object.entries(official)) { const q = depthClass(...c.split(',').map(Number), 255, legendFor(SRC[k])); assert.equal(q.name, k !== 'inland' ? n : { '0.3 m未満': '0.1〜0.3 m', '0.5 m未満': '0.1〜0.5 m' }[n] || n); }
+  assert.equal(depthClass(255, 216, 192, 128).hold, true); assert.equal(legendFor({ kind: 'depth', legend: 'assumed' }), null); assert.equal(depthClass(255, 216, 192, 255, legendFor({ kind: 'depth' })).hold, true);
+});
+/* ----- S7 G01：断面の川 ----- */
+test('G01 断面の川：学校と同じ緯度で測った記録だけを出す', () => {
+  const A = JSON.parse(fs.readFileSync(new URL('data/areas.dev.json', root))).areas; for (const s of data.schools) { const m = riverMarks(A[s.id].section, s.lat); assert.equal(m.length, 1); assert.equal(riverMarks(A[s.id].section, s.lat + 1e-4).length, 0); for (const k of ['source', 'read', 'toleranceM', 'west', 'lat']) assert.equal(riverMarks([{ ...A[s.id].section[0], [k]: undefined }], s.lat).length, 0, k); }
+  const w = A['atsugi-seinan'].section[0]; assert.ok(!(139.3703 >= w.west && 139.3703 <= w.east), 'S5 C2 の古い印は水面の外'); assert.deepEqual(riverMarks(undefined, 35), []);
+});
+test('G07 断面の高さ：低い所と全部', () => { assert.deepEqual(sectionRange([12, 188], 18), { lo: 10, hi: 40, cut: true }); assert.deepEqual(sectionRange([12, 188], 18, true), { lo: 10, hi: 190, cut: false }); assert.deepEqual([4, .7, .06].map(niceKm), [2, .5, .05]); });
+test('G04 近い写真の読み方：範囲の外で座標を固定しない。範囲の外では混ぜない', () => { const s = fs.readFileSync(new URL('src/scene.js', root), 'utf8'); assert.ok(!/texture2D\(nearMap,\s*clamp/.test(s)); assert.match(s, /if\(nw>0\.\)bs\.rgb=mix/); });
 test('土地の成り立ち：明るさが変わっても読め、しま模様・境目・知らない色は答えない', () => {
   for (const c of LAND) for (const k of [0, -30]) assert.equal(landClass(() => c.rgb.map(v => v + k).concat(255), 9, 9)?.name, c.name);
   assert.equal(landClass((i, j) => j % 4 < 2 ? [91, 141, 219, 255] : [255, 255, 255, 255], 9, 9), null);

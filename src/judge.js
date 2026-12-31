@@ -23,3 +23,27 @@ export function judge(cov, get, read, release = 'public', name = '洪水', water
   if (read === '着色あり') return { hold: false, prov, row: 10, t: water ? '浸水が想定されています' : '区域の色がついています', b: water ? '色は、地面からの水の深さの想定です。建物の中の被害までは分かりません。' : '想定された区域に入っています。建物の中の被害までは分かりません。' };
   return { hold: false, prov, row: 11, t: 'この想定では、色がついていません', b: '安全という意味ではありません。小さな川や、雨水がたまる水害は、別の地図で確かめよう。' };
 }
+
+/* ----- 土砂災害。3種類（土石流、急傾斜地の崩壊、地すべり）を1つずつ読み、欠けを消さない ----- */
+export const ZONE = { color: '区域の色あり', edge: '色の境目', none: '色なし', unknown: '凡例にない色', part: '一部の画像がない', absent: '図がない', fail: '読みこめません', load: '読みこみ中', off: '対象の外', notyet: '範囲を未確認' };
+/** 1種類の状態。o は survey() の結果。学校の画素に色がなくても、500 m以内の画像が欠けていれば「一部の画像がない」 */
+export function zoneState(o) {
+  if (!o) return 'load'; if (o.pointState === 'fail') return 'fail'; if (o.pointState === 'absent') return 'absent'; if (o.pointState !== 'ok') return 'fail';
+  if (o.read === '境界') return 'edge'; if (o.point) return o.point.hold || !o.point.name ? 'unknown' : 'color'; if (o.fail || o.absent) return 'part'; return 'none';
+}
+/** 3種類をまとめた見出し。「色なし」は、3種類すべてを読めて、どれにも色がないときだけ */
+export function zoneSum(st) {
+  const all = k => st.length > 0 && st.every(s => s === k), has = k => st.includes(k), whole = st.length === 3 && st.every(s => s === 'color' || s === 'none');
+  if (!st.length || has('load')) return { v: '読みこみ中', hold: true };
+  if (all('fail')) return { v: '読みこめません', hold: true }; if (all('absent')) return { v: 'データなし', hold: true };
+  if (all('off')) return { v: '対象の外', hold: true }; if (all('notyet')) return { v: '範囲を未確認', hold: true };
+  if (has('color')) return whole ? { v: '区域の色あり', hold: false } : { v: '着色あり（ほかの区分は未確認）', hold: false, part: true };
+  if (whole) return { v: '色なし', hold: false };
+  if (has('edge') && st.length === 3 && st.every(s => s === 'edge' || s === 'none')) return { v: '色の境目', hold: true };
+  return { v: '一部保留', hold: true, part: true };
+}
+/** 1点の画素（[r,g,b,a]／'absent'／'fail'）を、その図の凡例だけで読む。一致しない色を区域とは言わない */
+export function zonePixel(p, legend) {
+  if (p === 'absent' || p === 'fail') return { s: p }; if (!Array.isArray(p)) return { s: 'fail' }; if (!p[3]) return { s: 'none' };
+  const c = p[3] === 255 && legend.find(z => z.rgb.every((v, n) => v === p[n])); return c ? { s: 'color', name: c.name } : { s: 'unknown' };
+}
