@@ -4,9 +4,18 @@ const HOSTS = {};
 const enqueue = (url, job) => { const h = HOSTS[new URL(url).host] ??= { q: [], busy: 0 }; h.q.push(job); pump(h); };
 const pump = h => { while (h.busy < 10 && h.q.length) { h.busy++; h.q.shift()().finally(() => { h.busy--; pump(h); }); } };
 const memo = new Map();
+/* HTML に内蔵したタイル。t['層/z/x/y'] = base64、0 = 配信元に画像がない。アドレスに ?net を付けると使わない */
+const EMB = (() => { const e = document.getElementById('tiles'); return e && e.textContent.trim() ? JSON.parse(e.textContent) : null; })(), NET = new URLSearchParams(location.search).has('net');
+const BMP = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
+async function inner(b64) {
+  if (b64 === 0) return { state: 'absent' };
+  const s = atob(b64), u = new Uint8Array(s.length); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(i);
+  return { state: 'ok', img: await createImageBitmap(new Blob([u]), BMP) };
+}
 export function tile(layer, z, x, y) {
   const url = CFG.sources[layer].url.replace('{z}', z).replace('{x}', x).replace('{y}', y);
   if (memo.has(url)) return memo.get(url);
+  const key = `${layer}/${z}/${x}/${y}`; if (EMB && !NET && key in EMB.t) { const p = inner(EMB.t[key]).catch(e => ({ state: 'fail', why: String(e.message || e) })); memo.set(url, p); return p; }
   const p = new Promise(done => {
     enqueue(url, async () => {
       const c = new AbortController(), t = setTimeout(() => c.abort(), 25000);
@@ -14,7 +23,7 @@ export function tile(layer, z, x, y) {
         const r = await fetch(url, { mode: 'cors', credentials: 'omit', signal: c.signal });
         if (r.status === 404) return done({ state: 'absent' });
         if (!r.ok) throw Error(r.status);
-        done({ state: 'ok', img: await createImageBitmap(await r.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }) });
+        done({ state: 'ok', img: await createImageBitmap(await r.blob(), BMP) });
       } catch (e) { memo.delete(url); done({ state: 'fail', why: String(e.message || e) }); }
       finally { clearTimeout(t); }
     });

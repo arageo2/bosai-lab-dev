@@ -25,6 +25,14 @@ export function makeArea(school, a) {
     }
   };
 }
+/** 1校の画面で使うタイルの一覧。[層, z, x, y]。組み立て（内蔵）と試験で使う */
+export function neededTiles(area, src) {
+  const N = area.N, P = area.school, m = area.mpp * .0015, h = src.photo.nearKm / 2, c = v => Math.min(N, Math.max(0, v)), o = new Map();
+  const add = (k, z, b) => { for (const t of area.tiles(z, ...b)) o.set([k, ...t].join('/'), [k, ...t]); };
+  add('dem', src.dem.z, [-m, -m, N + m, N + m]); add('photo', src.photo.z, [0, 0, N, N]); add('photo', src.photo.zNear, [c(P.x - h), c(P.y - h), c(P.x + h), c(P.y + h)]); add('flood', src.flood.zShow, [0, 0, N, N]);
+  for (const k in src) if (k !== 'dem' && k !== 'photo') add(k, src[k].z, [P.x - .5, P.y - .5, P.x + .5, P.y + .5]);
+  return [...o.values()];
+}
 /** 地理院 標高タイル。欠測は NaN（0 m にしない） */
 export function demValue(r, g, b, a = 255) {
   const n = r * 65536 + g * 256 + b;

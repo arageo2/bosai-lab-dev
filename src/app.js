@@ -49,18 +49,18 @@ function pan() {
   const f = S.n.flood, bad = Object.entries(S.n).filter(([, n]) => n.fail), gone = ['dem', 'photo', 'flood'].filter(k => S.n[k]?.absent);
   const word = { near: '航空写真（学校のまわり）', slide: '土砂災害' }, nm = k => word[k] || CFG.sources[k]?.name || k;
   let note = '';
-  if (bad.length) note = `<div class="note"><span><b>${bad.some(([, n]) => n.ok) ? '地図の一部が欠けています' : '地図を読みこめませんでした'}</b>　${bad.map(([k, n]) => `${nm(k)} ${n.fail}枚`).join('、')}。灰色のななめ線は、データがない部分です。災害が起きないという意味ではありません。</span><button class="go" data-a="retry">もう一度読みこむ</button></div>`;
+  if (bad.length) note = `<div class="note"><span><b>${bad.some(([, n]) => n.ok) ? '地図の一部が欠けています' : Object.values(S.n).some(n => n.ok) ? '一部の地図を読みこめませんでした' : '地図を読みこめませんでした'}</b>　${bad.map(([k, n]) => `${nm(k)} ${n.fail}枚`).join('、')}。${bad.some(([k]) => ['dem', 'photo', 'flood', 'near'].includes(k)) ? '灰色のななめ線は、データがない部分です。' : ''}災害が起きないという意味ではありません。</span><button class="go" data-a="retry">もう一度読みこむ</button></div>`;
   const miss = !bad.length && gone.length ? `　／　配信元に画像がない部分：${gone.map(k => `${nm(k)} ${S.n[k].absent}枚`).join('、')}` : '';
   const seen = new Set(S.show || []), lg = DEPTH.filter(c => seen.has(c.id)), odd = S.odd;
   const b = `<div class="risk">${cards().map(r => `<div class="${r.k === 'flood' && S.haz ? 'on' : ''}" data-card="${r.k}"><span class="n">${r.n}</span><span class="v ${r.hold ? 'q' : ''}">${r.rgb ? `<i style="background:rgb(${r.rgb})"></i>` : ''}${r.v}${r.kari ? KARI : ''}</span><span class="d">${r.d}</span></div>`).join('')}</div>
 <div class="why"><h2>川から離れているのに、なぜ浸水が想定される？</h2>${S.haz && lg.length ? `<div class="lg" aria-label="洪水の凡例">${lg.map(c => `<span><i style="background:rgb(${c.rgb})"></i>${c.name}</span>`).join('')}${odd ? '<span>（凡例と一致しない色もあります）</span>' : ''}</div>` : ''}</div>
-${note}<p class="s">「色なし」は安全の意味ではありません。避難の判断は市町村の最新のハザードマップで。資料：洪水浸水想定区域（想定最大規模）　／　高さは${MAG}倍に強調　／　白い輪は学校から500 m${DEV ? '　／　「仮」は位置と対象範囲が未確認の値' : ''}${miss}</p>`;
+${note}<p class="s">「色なし」は安全の意味ではありません。避難の判断は市町村の最新のハザードマップで。資料：洪水浸水想定区域（想定最大規模）　／　高さは${MAG}倍に強調　／　白い輪は学校から500 m${EMB && !NET ? `　／　標高・写真・洪水は${EMB.date}に取得し、内蔵した画像` : ''}${DEV ? '　／　「仮」は位置と対象範囲が未確認の値' : ''}${miss}</p>`;
   p.innerHTML = bar + (S.fold ? '' : b); p.scrollTop = y;
 }
 function head() {
   const on = S.v !== 'home'; $('nav').hidden = !on;
   $('ttl').innerHTML = on ? `<button data-a="home">‹ 学校をさがす</button><h1>${SCH.name}</h1>${DEV ? '<span class="dev">開発版・位置は仮</span>' : ''}` : '';
-  $('ctl').innerHTML = !on ? '' : `<div class="seg" role="group" aria-label="見る場所">${[['all', '全体'], ['sch', '学校'], ['riv', '川ぞい'], ['top', '真上']].map(([k, t]) => `<button data-w="${k}" aria-pressed="${S.view === k}">${t}</button>`).join('')}</div><div class="seg"><button data-a="haz" aria-pressed="${S.haz}">ハザード</button>${SCH.area.names.length ? `<button data-a="names" aria-pressed="${S.names}">名前</button>` : ''}</div>`;
+  $('ctl').innerHTML = !on ? '' : `<div class="seg" role="group" aria-label="見る場所">${[['all', '全体'], ['sch', '学校'], ['riv', '川ぞい'], ['top', '真上']].map(([k, t]) => `<button data-w="${k}" aria-pressed="${S.view === k}">${t}</button>`).join('')}</div><div class="seg"><button data-a="haz" aria-pressed="${S.haz}">ハザード</button>${SCH.area.names.length ? `<button data-a="names" aria-pressed="${S.names}">名前</button>` : ''}${DEV ? '<button data-b="open">端末の試験</button>' : ''}</div>`;
 }
 function home() {
   const h = $('home'); h.hidden = S.v !== 'home'; if (h.hidden) return;
@@ -81,7 +81,7 @@ function paint() {
   W = app.clientWidth; HH = app.clientHeight; if (!W) return; $('tags').textContent = '';
   $('nav').querySelector('[data-z=n]').style.transform = `rotate(${cam.th}rad)`;
   fl.hidden = !!G; if (!G) { if (noGL) flat(); return; }
-  G.grp.scale.y = MAG; G.U.hazA.value = S.haz ? .72 : 0; G.R.setSize(W, HH, false); setCam(); G.R.render(G.sc, G.cam);
+  G.grp.scale.y = MAG; G.U.hazA.value = S.haz ? .72 : 0; if (G.w !== W || G.h !== HH) G.R.setSize(G.w = W, G.h = HH, false); setCam(); G.R.render(G.sc, G.cam);
   if (S.v !== 'home') labels((x, y) => { const v = new THREE.Vector3(x - N / 2, Y(x, y) + .02, y - N / 2).project(G.cam); return v.z > 1 ? null : [(v.x + 1) / 2 * W, (1 - v.y) / 2 * HH]; });
 }
 const schTag = () => `${SCH.name.replace(/^神奈川県立|高等学校$/g, '')}　標高 <b>${Number.isFinite(S.ele) ? S.ele.toFixed(1) : '—'}</b> ${Number.isFinite(S.ele) ? 'm' : '（データなし）'}${DEV ? '（仮）' : ''}`;
@@ -106,6 +106,7 @@ function flat() {
 }
 
 /* ----- 読みこむ ----- */
+const frame = () => Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))), new Promise(r => setTimeout(r, 400))]); // 画面に出るまで待つ
 let done = 0, need = 0; const tick = () => { done++; const p = $('load').querySelector('progress'); if (p) { p.max = need; p.value = done; } };
 function loading(t) { const e = $('load'); e.hidden = !t; if (t) e.innerHTML = `${t}<progress max="${need}" value="${done}"></progress>`; }
 async function load() {
@@ -116,7 +117,7 @@ async function load() {
   const m = 1 / 1000 * A.mpp * 1.5, demP = raster('dem', 14, A.tiles(14, -m, -m, N + m, N + m), tick).then(d => {
     S.dem = d; S.n.dem = d.n; const [x, y] = A.px(P.x, P.y); S.ele = demAt(Math.floor(x), Math.floor(y)); mark('dem');
     if (!noGL && !G && d.n.ok) { try { G = makeScene(cv, A, H, NEAR); S.holes = G.holes; } catch (e) { G = null; noGL = true; console.warn('立体を出せないため平面にします', e.message); } }
-    if (!d.n.ok) noGL = true; tex(); mark('scene'); all();
+    if (!d.n.ok) noGL = true; tex(); all(); frame().then(() => mark('scene'));
   });
   const lazy = set => { let t = 0; return c => { set(c); if (!t) t = setTimeout(() => { t = 0; tex(); draw(); }, 300); }; };
   const phP = mosaic('photo', A, src.photo.z, full, tick, true, lazy(c => baseC = c)).then(r => { baseC = r.canvas; S.n.photo = r.n; mark('photo'); tex(); all(); });
@@ -127,11 +128,11 @@ async function load() {
   });
   // 一覧の読取り。学校の印と半径500 mにかかる画像だけ
   const rd = ['flood', 'inland', 'tsunami', 'surge', ...SL].map(async k => {
-    const g = await raster(k, 14, A.tiles(14, ...c500)), [x, y] = A.px(P.x, P.y); S.res[k] = survey(g.px, x, y, A.mpp, src[k].legend === 'confirmed' ? DEPTH : null); if (k !== 'flood' && g.n.fail) S.n[SL.includes(k) ? 'slide' : k] = g.n; pan(); draw();
+    const g = await raster(k, 14, A.tiles(14, ...c500)), [x, y] = A.px(P.x, P.y); S.res[k] = survey(g.px, x, y, A.mpp, src[k].legend === 'confirmed' ? DEPTH : null); if (k !== 'flood' && g.n.fail) { const q = SL.includes(k) ? 'slide' : k, o = S.n[q]; S.n[q] = o ? { ok: o.ok + g.n.ok, absent: o.absent + g.n.absent, fail: o.fail + g.n.fail } : g.n; } pan(); draw();
   });
-  await Promise.all([demP, phP, flP]); loading(''); mark('shown');
+  await Promise.all([demP, phP, flP]); loading(''); await frame(); mark('shown');
   await Promise.all([...rd, mosaic('photo', A, src.photo.zNear, NEAR, () => {}, true).then(r => { S.n.near = r.n; if (!r.n.fail) { nearC = r.canvas; if (G) { G.setTex('nearMap', nearC); G.U.nearOn.value = 1; } } })]);
-  mark('all'); all(); document.documentElement.dataset.ready = '1';
+  await frame(); mark('all'); S.first ??= Object.assign(Object.fromEntries(Object.entries(S.t).map(([k, v]) => [k, v + T0])), { hidden: S.hid }); all(); benchPanel(); document.documentElement.dataset.ready = '1';
 }
 function tex() { if (!G) return; if (baseC) G.setTex('map', baseC); if (hazC) G.setTex('hazMap', hazC, true); if (nearC) { G.setTex('nearMap', nearC); G.U.nearOn.value = 1; } }
 
@@ -170,4 +171,5 @@ cv.addEventListener('webglcontextlost', e => { e.preventDefault(); });
 const ro = new ResizeObserver(draw); ro.observe(app); ro.observe($('pan'));
 $('rel').textContent = DEV ? `開発版・位置は仮　${CFG.stage}` : '防災ラボ'; $('cred').innerHTML = '出典：' + CFG.credits.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join('、');
 globalThis.BL = { S, cam, get gl() { return !!G; }, survey: k => S.res[k] };
-S.v = 'risk'; all(); load();
+S.hid = document.hidden; document.addEventListener('visibilitychange', () => { if (document.hidden) S.hid = true; });
+S.v = 'risk';

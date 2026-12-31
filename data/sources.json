@@ -23,17 +23,20 @@
   "slide1": {
    "url": "https://disaportaldata.gsi.go.jp/raster/05_dosekiryukeikaikuiki/{z}/{x}/{y}.png",
    "z": 14,
-   "name": "土石流"
+   "name": "土石流",
+   "noEmbed": true
   },
   "slide2": {
    "url": "https://disaportaldata.gsi.go.jp/raster/05_kyukeishakeikaikuiki/{z}/{x}/{y}.png",
    "z": 14,
-   "name": "急傾斜地の崩壊"
+   "name": "急傾斜地の崩壊",
+   "noEmbed": true
   },
   "slide3": {
    "url": "https://disaportaldata.gsi.go.jp/raster/05_jisuberikeikaikuiki/{z}/{x}/{y}.png",
    "z": 14,
-   "name": "地すべり"
+   "name": "地すべり",
+   "noEmbed": true
   },
   "inland": {
    "url": "https://disaportaldata.gsi.go.jp/raster/02_naisui_data/{z}/{x}/{y}.png",
@@ -76,5 +79,6 @@
    "J-SHIS",
    "https://www.j-shis.bosai.go.jp/"
   ]
- ]
+ ],
+ "oldmap": "https://ktgis.net/kjmapw/kjtilemap/kanto/03/14/{x}/{y}.png"
 }

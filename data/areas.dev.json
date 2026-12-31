@@ -1,6 +1,6 @@
 {
  "note": "立体で見せる範囲と視点。学校の位置そのものは schools.dev.json だけに置く。offset は学校からのずれ（東・北が正、km）。",
- "stage": "S4-1",
+ "stage": "S4-2",
  "schools": [
   "atsugi-seinan"
  ],
