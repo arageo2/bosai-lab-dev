@@ -1,0 +1,36 @@
+/* 画面の試験。取得したタイルは tests/.cache に置いて使い回し、配信元への負担を減らす */
+import fs from 'node:fs'; import { execFile } from 'node:child_process'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { open, step } from './lib.mjs';
+const dir = fileURLToPath(new URL('.cache/', import.meta.url)), shots = process.argv[2] || fileURLToPath(new URL('../dist/shots/', import.meta.url)); fs.mkdirSync(dir, { recursive: true }); fs.mkdirSync(shots, { recursive: true });
+const H = { 'access-control-allow-origin': '*' };
+const hosts = new Set(), busy = new Map();
+const curl = (u, f) => busy.get(u) ?? busy.set(u, new Promise(d => execFile('curl', ['-s', '-m', '20', '-o', f + '.tmp', '-w', '%{http_code}', u], (e, out) => { if (out === '200') fs.renameSync(f + '.tmp', f); else fs.rmSync(f + '.tmp', { force: true }); busy.delete(u); d(out); }))).get(u);
+const cached = (rule = () => null) => page => page.route(/^https?:/, async r => {
+  const u = r.request().url(); hosts.add(new URL(u).host); const x = rule(u); if (x === 'fail') return r.abort('connectionfailed'); if (x) return r.fulfill(x);
+  const f = path.join(dir, u.replace(/[^\w.]+/g, '_')); if (fs.existsSync(f + '.404')) return r.fulfill({ status: 404, headers: H, body: '' });
+  if (!fs.existsSync(f)) { const c = await curl(u, f); if (c === '404') { fs.writeFileSync(f + '.404', ''); return r.fulfill({ status: 404, headers: H, body: '' }); } if (c !== '200') return r.abort('connectionfailed'); }
+  return r.fulfill({ status: 200, headers: { ...H, 'content-type': u.endsWith('jpg') ? 'image/jpeg' : 'image/png' }, body: fs.readFileSync(f) });
+});
+const res = [], ok = (n, c, d = '') => { res.push(c); console.log(`${c ? '合格' : '不合格'}  ${n}  ${d}`); };
+const info = p => p.evaluate(() => ({ gl: BL.gl, n: BL.S.n, t: BL.S.t, ele: BL.S.ele, note: document.querySelector('.note')?.innerText || '', cards: Object.fromEntries([...document.querySelectorAll('[data-card]')].map(e => [e.dataset.card, e.querySelector('.v').innerText.replace(/\s+/g, ' ')])), over: document.documentElement.scrollWidth > innerWidth || [...document.querySelectorAll('#pan,#pan *')].some(e => e.getBoundingClientRect().right > innerWidth + 1), dev: [...document.querySelectorAll('.dev,#rel')].filter(e => e.offsetWidth && /開発版・位置は仮/.test(e.innerText)).length, text: document.body.innerText, pan: document.querySelector('#pan').offsetHeight }));
+const first = await open({ route: cached() }), B = first.browser, p = first.page, i = await info(p), real = l => l.filter(s => !/404/.test(s));
+const jobs = [
+  async () => {
+    ok('通常：立体・標高・洪水・一覧', i.gl && Math.abs(i.ele - 18) <= .1 && i.cards.flood.startsWith('0.5〜3 m') && Object.keys(i.cards).length === 6, JSON.stringify(i.cards)); ok('通常：エラー0件', !real(first.log).length, real(first.log).join());
+    ok('1366×768：横にはみ出さない', !i.over, `データ欄の高さ ${i.pan}px`); ok('「開発版・位置は仮」が出ている', i.dev === 2); ok('合計点・順位・安全判定の語がない', !/総合点|合計点|順位|危険度|安全です/.test(i.text));
+    await p.screenshot({ path: shots + '01_全体.png' }); await step(p, 'sch'); await p.screenshot({ path: shots + '02_学校.png' }); await step(p, 'riv'); await p.screenshot({ path: shots + '03_川ぞい.png' }); await step(p, 'top'); await p.screenshot({ path: shots + '04_真上.png' });
+    await step(p, 'all'); await step(p, 'haz'); await step(p, 'fold'); await p.screenshot({ path: shots + '05_航空写真だけ.png' });
+    ok('たたむ・ハザードを消す', (await p.locator('#pan').evaluate(e => e.offsetHeight)) < 80 && (await p.locator('[data-a=haz]').getAttribute('aria-pressed')) === 'false'); await step(p, 'home'); ok('入口でも「開発版・位置は仮」', (await info(p)).dev >= 2); await p.screenshot({ path: shots + '06_入口.png' }); await step(p, 'open');
+    const th = await p.evaluate(() => BL.cam.th); await p.mouse.move(600, 250); await p.mouse.down(); await p.mouse.move(760, 280, { steps: 4 }); await p.mouse.up(); ok('ドラッグで回る', (await p.evaluate(() => BL.cam.th)) !== th);
+  },
+  async () => { const q = await open({ browser: B, w: 390, h: 844, route: cached() }), j = await info(q.page); ok('幅390：はみ出さない・立体', !j.over && j.gl && j.dev === 2, `データ欄 ${j.pan}px`); const hit = await q.page.evaluate(() => { const r = e => e.getBoundingClientRect(), s = document.querySelector('#rel'), t = r(document.querySelector('.tag.sc')); return { foot: s.scrollWidth <= s.clientWidth + 1, tag: ![...document.querySelectorAll('.top button')].some(e => { const b = r(e); return b.right > t.left && b.left < t.right && b.bottom > t.top && b.top < t.bottom; }) }; });
+    ok('幅390：仮の表示が切れない・札がボタンに重ならない', hit.foot && hit.tag, JSON.stringify(hit)); await q.page.screenshot({ path: shots + '07_幅390.png' }); await q.close(); },
+  async () => { const q = await open({ browser: B, route: cached(), flat: true }), j = await info(q.page); ok('立体なし：平面で表示', !j.gl && j.cards.flood.startsWith('0.5〜3 m') && !real(q.log).length, real(q.log).join()); await q.page.screenshot({ path: shots + '08_平面.png' }); await step(q.page, 'sch'); await q.close(); },
+  async () => { let off = true; const q = await open({ browser: B, route: cached(() => off ? 'fail' : null) }), j = await info(q.page); ok('通信を切る：失敗と示し、色なしと言わない', /読みこめません/.test(j.note) && j.cards.flood === '読みこめません' && !Object.values(j.cards).some(v => /色なし|データなし/.test(v)), JSON.stringify(j.cards)); await q.page.screenshot({ path: shots + '09_通信なし.png' });
+    off = false; await q.page.evaluate(() => delete document.documentElement.dataset.ready); await step(q.page, 'retry'); await q.page.waitForSelector('html[data-ready]', { timeout: 30000 }); const k = await info(q.page); ok('もう一度読みこむで直る', k.gl && k.cards.flood.startsWith('0.5〜3 m') && !k.note, k.note); await q.close(); },
+  async () => { const q = await open({ browser: B, route: cached(u => /01_flood.*\/(14\/14534|15\/2906[89])\//.test(u) ? 'fail' : null) }), j = await info(q.page); ok('一部だけ失敗：欠けと示す', /一部が欠けています/.test(j.note) && /読みこめません|一部が欠けて/.test(j.cards.flood), j.cards.flood + '｜' + j.note.slice(0, 60)); await q.page.screenshot({ path: shots + '10_一部失敗.png' }); await q.close(); },
+  async () => { const blank = fs.readFileSync(new URL('blank256.png', import.meta.url)), q = await open({ browser: B, route: cached(u => /01_flood/.test(u) ? { status: 200, headers: { ...H, 'content-type': 'image/png' }, body: blank } : null) }), j = await info(q.page); ok('色のない画像：色なし（安全の意味ではない）', j.cards.flood.startsWith('色なし') && !j.note && /安全という意味ではありません/.test(await q.page.locator('[data-card=flood]').innerText()), j.cards.flood); await q.close(); },
+  async () => { const q = await open({ browser: B, route: cached(u => /dem_png\/14\/1453[67]\//.test(u) ? 'fail' : null) }), j = await info(q.page); ok('標高の一部失敗：0 mの平地にしない', await q.page.evaluate(() => BL.S.holes > 0) && /標高/.test(j.note), j.note.slice(0, 50)); await q.page.screenshot({ path: shots + '11_標高の欠け.png' }); await q.close(); }
+];
+await jobs[0](); for (let a = 1; a < jobs.length; a += 3) await Promise.all(jobs.slice(a, a + 3).map(f => f().catch(e => ok('途中で止まった', false, e.message.slice(0, 200)))));
+ok('通信先は公式の配信元だけ', [...hosts].every(h => /^(cyberjapandata|disaportaldata)\.gsi\.go\.jp$/.test(h)), [...hosts].join('、'));
+await B.close(); console.log(`${res.filter(Boolean).length}/${res.length} 合格　表示まで ${JSON.stringify(i.t)}`); process.exit(res.every(Boolean) ? 0 : 1);

@@ -1,0 +1,9 @@
+{
+  "name": "bosai-lab-dev", "private": true, "version": "0.1.0-s4.1", "type": "module",
+  "description": "防災ラボ S4 開発版（位置は仮）",
+  "scripts": {
+    "build": "node build.mjs --release dev", "build:public": "node build.mjs --release public",
+    "test": "node --test tests/core.test.mjs", "test:ui": "node tests/ui.mjs", "probe": "bash tests/probe.sh"
+  },
+  "devDependencies": { "pngjs": "7.0.0" }
+}

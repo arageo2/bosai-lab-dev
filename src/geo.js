@@ -1,0 +1,67 @@
+/* 位置の計算と、画素の読み方。画面を使わないので Node でそのまま試験できる */
+export const EARTH = 40075016.686;
+export const tileXY = (lon, lat, z) => {
+  const n = 2 ** z, r = lat * Math.PI / 180;
+  return [(lon + 180) / 360 * n, (1 - Math.asinh(Math.tan(r)) / Math.PI) / 2 * n];
+};
+/** ズーム z の1画素が地上で何mか（緯度 lat） */
+export const metersPerPixel = (lat, z) => EARTH * Math.cos(lat * Math.PI / 180) / 2 ** z / 256;
+
+/** 表示範囲。x,y は北西の角からの km（東・南が正） */
+export function makeArea(school, a) {
+  const Z = 14, mpp = metersPerPixel(school.lat, Z), [tx, ty] = tileXY(school.lon, school.lat, Z);
+  const half = a.sizeKm / 2, k = 1000 / mpp; // 1 km = k 画素（ズーム14）
+  const left = tx * 256 + (a.offsetKm.east - half) * k, top = ty * 256 - (a.offsetKm.north + half) * k;
+  return {
+    N: a.sizeKm, mpp, school: { x: half - a.offsetKm.east, y: half + a.offsetKm.north },
+    /** km → ズーム z の画素座標 */
+    px: (x, y, z = Z) => { const s = 2 ** (z - Z); return [(left + x * k) * s, (top + y * k) * s]; },
+    /** ズーム z で必要なタイルの範囲（km の四角形） */
+    tiles(z, x0 = 0, y0 = 0, x1 = a.sizeKm, y1 = a.sizeKm) {
+      const [l, t] = this.px(x0, y0, z), [r, b] = this.px(x1, y1, z), o = [];
+      for (let j = Math.floor(t / 256); j <= Math.floor((b - 1e-6) / 256); j++)
+        for (let i = Math.floor(l / 256); i <= Math.floor((r - 1e-6) / 256); i++) o.push([z, i, j]);
+      return o;
+    }
+  };
+}
+/** 地理院 標高タイル。欠測は NaN（0 m にしない） */
+export function demValue(r, g, b, a = 255) {
+  const n = r * 65536 + g * 256 + b;
+  if (a === 0 || n === 8388608) return NaN;
+  return (n > 8388608 ? n - 16777216 : n) / 100;
+}
+/** 浸水深の配信図の色。洪水図の凡例で確認した値だけ。[下限, 上限, 色, 名前] */
+export const DEPTH = [
+  [0, .3, [255, 255, 179], '0.3 m未満'], [0, .5, [247, 245, 169], '0.5 m未満'], [.5, 1, [248, 225, 166], '0.5〜1 m'],
+  [.5, 3, [255, 216, 192], '0.5〜3 m'], [3, 5, [255, 183, 183], '3〜5 m'], [5, 10, [255, 145, 145], '5〜10 m'],
+  [10, 20, [242, 133, 201], '10〜20 m'], [20, 99, [220, 122, 220], '20 m以上']
+].map(([lo, hi, rgb, name], id) => ({ lo, hi, rgb, name, id }));
+/** 1画素を読む。返り値：null=色なし ／ {hold:true}=凡例と一致しない色 ／ 区分 */
+export function depthClass(r, g, b, a, legend = DEPTH) {
+  if (a === 0) return null;
+  return legend && legend.find(c => c.rgb[0] === r && c.rgb[1] === g && c.rgb[2] === b) || { hold: true, rgb: [r, g, b] };
+}
+/**
+ * 学校の位置（1画素）と半径 500 m を読む。
+ * px(i,j) は [r,g,b,a]、図の画像が無い所は 'absent'、取得に失敗した所は 'fail' を返す
+ */
+export function survey(px, cx, cy, mpp, legend = DEPTH, radius = 500) {
+  const at = (i, j) => { const p = px(i, j); return typeof p === 'string' ? p : depthClass(...p, legend); };
+  const X = Math.floor(cx), Y = Math.floor(cy), R = radius / mpp, o = { total: 0, colored: 0, unknown: 0, absent: 0, fail: 0, max: null };
+  for (let j = Math.floor(cy - R); j <= cy + R; j++) for (let i = Math.floor(cx - R); i <= cx + R; i++) {
+    if (Math.hypot(i + .5 - cx, j + .5 - cy) > R) continue;
+    o.total++;
+    const c = at(i, j);
+    if (c === 'absent' || c === 'fail') { o[c]++; continue; }
+    if (!c) continue;
+    o.colored++;
+    if (c.hold) o.unknown++; else if (!o.max || c.hi > o.max.hi) o.max = c;
+  }
+  const c = at(X, Y); o.point = c; o.pointState = typeof c === 'string' ? c : 'ok';
+  const key = q => typeof q === 'string' ? q : !q ? '-' : q.hold ? '?' + q.rgb : q.name;
+  let edge = false;
+  if (o.pointState === 'ok') for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = at(X + i, Y + j); if (typeof n !== 'string' && key(n) !== key(c)) edge = true; }
+  o.read = o.pointState !== 'ok' ? '判定保留' : c && c.hold ? '判定保留' : edge ? '境界' : c ? '着色あり' : '着色なし';
+  return o;
+}

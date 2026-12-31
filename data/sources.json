@@ -1,0 +1,80 @@
+{
+ "layers": {
+  "dem": {
+   "url": "https://cyberjapandata.gsi.go.jp/xyz/dem_png/{z}/{x}/{y}.png",
+   "z": 14,
+   "name": "標高"
+  },
+  "photo": {
+   "url": "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg",
+   "z": 15,
+   "zNear": 17,
+   "nearKm": 1.6,
+   "name": "航空写真"
+  },
+  "flood": {
+   "url": "https://disaportaldata.gsi.go.jp/raster/01_flood_l2_shinsuishin_data/{z}/{x}/{y}.png",
+   "z": 14,
+   "zShow": 15,
+   "name": "川の洪水",
+   "kind": "depth",
+   "legend": "confirmed"
+  },
+  "slide1": {
+   "url": "https://disaportaldata.gsi.go.jp/raster/05_dosekiryukeikaikuiki/{z}/{x}/{y}.png",
+   "z": 14,
+   "name": "土石流"
+  },
+  "slide2": {
+   "url": "https://disaportaldata.gsi.go.jp/raster/05_kyukeishakeikaikuiki/{z}/{x}/{y}.png",
+   "z": 14,
+   "name": "急傾斜地の崩壊"
+  },
+  "slide3": {
+   "url": "https://disaportaldata.gsi.go.jp/raster/05_jisuberikeikaikuiki/{z}/{x}/{y}.png",
+   "z": 14,
+   "name": "地すべり"
+  },
+  "inland": {
+   "url": "https://disaportaldata.gsi.go.jp/raster/02_naisui_data/{z}/{x}/{y}.png",
+   "z": 14,
+   "name": "雨水の浸水",
+   "legend": "confirmed"
+  },
+  "surge": {
+   "url": "https://disaportaldata.gsi.go.jp/raster/03_hightide_l2_shinsuishin_data/{z}/{x}/{y}.png",
+   "z": 14,
+   "name": "高潮",
+   "legend": "confirmed"
+  },
+  "tsunami": {
+   "url": "https://disaportaldata.gsi.go.jp/raster/04_tsunami_newlegend_data/{z}/{x}/{y}.png",
+   "z": 14,
+   "name": "津波",
+   "legend": "confirmed"
+  }
+ },
+ "cities": {
+  "atsugi-seinan": {
+   "name": "厚木市",
+   "flood": "https://www.city.atsugi.kanagawa.jp/bousai/hazardmap/20172.html",
+   "slide": "https://www.city.atsugi.kanagawa.jp/bousai/hazardmap/20170.html",
+   "inland": "https://www.city.atsugi.kanagawa.jp/bousai/hazardmap/20171.html",
+   "source": "ハザードマップポータルサイト「わがまちハザードマップ」リンク先一覧（洪水・内水・土砂は2026-11-27更新）"
+  }
+ },
+ "credits": [
+  [
+   "地理院タイル（標高タイル、全国最新写真）を加工",
+   "https://maps.gsi.go.jp/development/ichiran.html"
+  ],
+  [
+   "ハザードマップポータルサイト（洪水浸水想定区域・想定最大規模）",
+   "https://disaportal.gsi.go.jp/hazardmap/copyright/opendata.html"
+  ],
+  [
+   "J-SHIS",
+   "https://www.j-shis.bosai.go.jp/"
+  ]
+ ]
+}

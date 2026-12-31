@@ -1,0 +1,26 @@
+{
+  "release": "dev",
+  "note": "防災ラボ S4 開発用。座標はすべて仮。外部公開版では使用禁止。根拠は D26。",
+  "updated": "2026-12-31",
+  "crs": "WGS84",
+  "schools": [
+    {
+      "id": "atsugi-seinan", "code": "D114221210058", "name": "神奈川県立厚木清南高等学校", "role": "1校目",
+      "status": "provisional", "lon": 139.360982, "lat": 35.431096,
+      "basis": "S2比較点R2-K11。主校舎の棟は総監督が2026-12-31に確認。座標は未承認",
+      "coverage": {"flood": "unverified", "landslide": "unverified", "inland": "unverified", "tsunami": "unverified", "surge": "unverified", "shake": "link_only"}
+    },
+    {
+      "id": "atsugi", "code": "D114221210012", "name": "神奈川県立厚木高等学校", "role": "2校目",
+      "status": "provisional", "lon": 139.350976, "lat": 35.445789,
+      "basis": "国土数値情報P29 2021年度の旧点。主校舎との対応は未確認",
+      "coverage": {"flood": "unverified", "landslide": "unverified", "inland": "unverified", "tsunami": "unverified", "surge": "unverified", "shake": "link_only"}
+    },
+    {
+      "id": "seisho", "code": "D114220610038", "name": "神奈川県立西湘高等学校", "role": "3校目",
+      "status": "provisional", "lon": 139.186376, "lat": 35.274682,
+      "basis": "S2比較点R2-K07。棟の用途は未確認",
+      "coverage": {"flood": "unverified", "landslide": "unverified", "inland": "unverified", "tsunami": "unverified", "surge": "unverified", "shake": "link_only"}
+    }
+  ]
+}
