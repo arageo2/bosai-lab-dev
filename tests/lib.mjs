@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const { chromium } = createRequire(import.meta.url)('playwright');
-export const file = fileURLToPath(new URL('../dist/dev/BosaiLab_S4-2_dev.html', import.meta.url));
+export const file = fileURLToPath(new URL('../dist/dev/BosaiLab_S4-3_dev.html', import.meta.url));
 /** file:// で直接ひらく（先生の端末と同じ開き方） */
 export async function open({ w = 1366, h = 768, route, flat, net, wait = true, dpr = 2, browser } = {}) {
   const own = !browser; browser ??= await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

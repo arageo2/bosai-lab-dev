@@ -1,7 +1,7 @@
 /* 指示書 第6章の試験（通信なし）。画像は v0.5.0 に内蔵されていたズーム14のもの */
 import test from 'node:test'; import assert from 'node:assert/strict';
 import fs from 'node:fs'; import { spawnSync } from 'node:child_process'; import pngjs from 'pngjs';
-import { tileXY, metersPerPixel, demValue, survey, depthClass, DEPTH } from '../src/geo.js';
+import { tileXY, metersPerPixel, demValue, survey, depthClass, DEPTH, landClass, LAND, elevClass, elevName, ELEV, sectionRange } from '../src/geo.js';
 import { AX, judge } from '../src/judge.js'; import { releaseProblems } from '../src/release.js';
 const root = new URL('..', import.meta.url), data = JSON.parse(fs.readFileSync(new URL('data/schools.dev.json', root)));
 const cache = {};
@@ -39,4 +39,14 @@ test('public：1つだけ未確認でも失敗し、全部そろえば通る', (
   const good = { release: 'public', schools: [{ id: 'x', status: 'confirmed', coverage: { flood: 'inside', shake: 'link_only' } }] };
   assert.deepEqual(releaseProblems('public', good), []);
   good.schools[0].coverage.surge = 'unverified'; assert.equal(releaseProblems('public', good).length, 1);
+});
+test('土地の成り立ち：明るさが変わっても読め、しま模様・境目・知らない色は答えない', () => {
+  for (const c of LAND) for (const k of [0, -30]) assert.equal(landClass(() => c.rgb.map(v => v + k).concat(255), 9, 9)?.name, c.name);
+  assert.equal(landClass((i, j) => j % 4 < 2 ? [91, 141, 219, 255] : [255, 255, 255, 255], 9, 9), null);
+  assert.equal(landClass(i => (i < 9 ? LAND[0] : LAND[4]).rgb.concat(255), 9, 9), null); assert.equal(landClass(() => [255, 255, 255, 255], 9, 9), null);
+  assert.equal(landClass(() => 'absent', 9, 9), 'absent'); assert.equal(landClass(() => 'fail', 9, 9), 'fail');
+});
+test('標高の色分けと断面の目もり', () => {
+  assert.equal(elevName(elevClass(18)), '18〜20 m'); assert.equal(elevName(elevClass(-1)), '5 m未満'); assert.equal(elevName(elevClass(500)), '200 m以上'); assert.equal(new Set(ELEV.map(c => c[1].join())).size, ELEV.length);
+  assert.deepEqual(sectionRange([12.4, NaN, 60]), { lo: 10, hi: 40, cut: true }); assert.equal(sectionRange([NaN]), null);
 });

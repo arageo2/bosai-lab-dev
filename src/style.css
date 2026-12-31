@@ -1,8 +1,8 @@
 /* 見た目は BosaiLab_S3_mock_v2.html に合わせる */
-:root{color-scheme:light;--ink:#12261d;--sub:#476055;--g:#0b5d3b;--g2:#dcece2;--line:#bccdc3}
+:root{color-scheme:light;--ink:#12261d;--sub:#476055;--g:#0b5d3b;--g2:#dcece2;--line:#bccdc3;--v:#5b3fa0}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
 body{margin:0;overflow:hidden;color:var(--ink);background:#c6dde4;font:15px/1.5 "BIZ UDPGothic","Hiragino Sans","Yu Gothic UI","Noto Sans CJK JP","Noto Sans JP",sans-serif}
-h1,h2,h3,p{margin:0}button{font:inherit;color:var(--ink);min-height:44px;border:0;border-radius:22px;background:#fff;padding:6px 16px;cursor:pointer;font-weight:700}
+h1,h2,h3,p{margin:0}button,input,textarea{font:inherit;color:inherit}button{color:var(--ink);min-height:44px;border:0;border-radius:22px;background:#fff;padding:6px 16px;cursor:pointer;font-weight:700}
 button[aria-pressed=true],button.go{background:var(--g);color:#fff}button:disabled{color:#6d7a72;background:#e8eeea;cursor:not-allowed}
 :focus-visible{outline:3px solid #f08a00;outline-offset:2px}[hidden]{display:none!important}
 #app{position:relative;height:calc(100% - 46px);overflow:hidden;background:linear-gradient(#9fc4d3,#e6efe9 62%,#d5e2d9)}
@@ -24,6 +24,7 @@ button[aria-pressed=true],button.go{background:var(--g);color:#fff}button:disabl
 .risk{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:6px}
 .risk>div{border-radius:9px;display:grid;align-content:start;gap:1px;padding:6px 11px;background:#f0f5f2;border:2px solid #0000}
 .risk>.on{background:#fff;border-color:var(--g)}
+.risk>div{cursor:pointer}.risk button{all:unset;cursor:pointer;display:grid;gap:1px;min-height:44px}.risk button:focus-visible{outline:3px solid #f08a00;outline-offset:2px;border-radius:4px}
 .risk .n{font-size:14px;font-weight:700}.risk .v{font-size:19px;font-weight:700;line-height:1.35;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.risk .v i{width:16px;height:16px;border-radius:4px;border:1px solid #0004;flex:none}
 .risk .d{font-size:12.5px;color:var(--sub);line-height:1.4}.risk .q{color:#6a4a00;font-size:16px}
 .kari{font-size:12px;font-weight:700;background:#ffe79a;color:#3a2b00;border-radius:4px;padding:0 5px;line-height:1.5}
@@ -35,10 +36,20 @@ button[aria-pressed=true],button.go{background:var(--g);color:#fff}button:disabl
 #home{position:absolute;inset:0;display:grid;place-items:center;padding:16px;background:linear-gradient(90deg,#0b2a1d99,#0b2a1d22);z-index:5}
 #home>div{width:min(520px,100%);display:grid;gap:11px;color:#fff;justify-self:start;margin-left:clamp(0px,6vw,90px)}#home h1{font-size:clamp(27px,4.2vw,46px);line-height:1.25}
 #home button{border-radius:9px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}#home span{font-weight:400;font-size:14px;color:var(--sub)}
+.lay{display:grid;grid-template-columns:1fr 1.4fr 1.2fr;gap:18px;margin-top:6px}.lay h3{font-size:14px;margin-bottom:5px}.lay .g{margin-top:8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{background:#e9f0ec;padding:5px 13px}.chips button[aria-pressed=true]{background:var(--g)}
+.ov{display:grid;grid-template-columns:132px 1fr 40px;gap:8px;align-items:center;font-size:13px;font-weight:700}.lay .chips button{font-size:14px;padding:4px 12px}
+input[type=range]{width:100%;accent-color:var(--g);min-height:32px}#prof{width:100%;height:104px;display:block;margin-top:4px}
+#lgs{display:grid;gap:3px;margin:6px 0}.lg b{margin-right:2px}
+textarea{width:100%;border:1px solid #8b9a91;border-radius:8px;padding:8px 10px;background:#fff;font-size:16px;min-height:74px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}.two label{display:grid;gap:4px;font-size:14px;font-weight:700}.two textarea{font-weight:400}
+#pop{position:absolute;left:16px;top:176px;background:#fffffff5;border-radius:9px;padding:8px 13px;font-size:14px;max-width:270px;z-index:4;border-left:5px solid var(--v)}#pop{padding-right:52px}#pop button{position:absolute;right:2px;top:2px;width:44px;padding:0;background:none;font-size:22px}
+.tag.pt{background:var(--v);color:#fff;z-index:3}.tag.pt:after{background:var(--v)}.tag.pt.dn:after{top:-16px}a.kj{text-decoration:underline;background:#fff;color:var(--ink)}
 #bench{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(680px,calc(100% - 20px));max-height:calc(100% - 20px);overflow:auto;background:#fff;border-radius:14px;padding:14px 18px;box-shadow:0 8px 40px #12261d55;z-index:6;display:grid;gap:8px}
 #bench h2{font-size:20px}#bench .seg{justify-content:flex-start}#bench .seg button{background:var(--g2)}#bench .seg .go{background:var(--g)}#bench .seg button:disabled{background:#e8eeea}#bench textarea{width:100%;font:13px/1.55 "BIZ UDGothic",monospace;border:1px solid var(--line);border-radius:8px;padding:8px;resize:vertical}
 @media(max-width:1100px){.risk{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:760px){.top{left:10px;right:10px;top:8px;display:grid;gap:6px}.ctl{justify-items:start}.seg{justify-content:flex-start}.seg button{padding:5px 12px;font-size:14px}.nav{right:10px;top:206px}.nav [data-z="+"],.nav [data-z="-"]{display:none}
 #pan{padding:8px 11px 11px;max-height:43%;width:calc(100% - 14px);bottom:7px}#pan .bar button{padding:5px 5px;font-size:13px;white-space:nowrap}#pan .bar{gap:0;flex-wrap:nowrap}#home>div{margin-left:0}
 .risk{grid-template-columns:1fr;gap:5px}.risk>div{grid-template-columns:112px 1fr;align-items:center;gap:0 8px;padding:6px 10px}.risk .v{font-size:17px}.risk .d{grid-column:2}
+.lay,.two{grid-template-columns:1fr;gap:12px}#pop{top:auto;bottom:calc(43% + 14px);left:8px;font-size:13px;padding:6px 48px 6px 11px}#pop.hi{bottom:auto;top:222px}
 .foot{padding:0 10px;font-size:10px;gap:8px}.foot strong{font-size:12px;padding:2px 7px}#home{background:#0b2a1da6}}

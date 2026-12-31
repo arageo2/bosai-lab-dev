@@ -11,7 +11,7 @@ const area = JSON.parse(rd('data/areas.dev.json')), src = JSON.parse(rd('data/so
 const cfg = {
   release, stage: area.stage, built: new Date().toISOString().slice(0, 10),
   schools: data.schools.filter(s => area.schools.includes(s.id)).map(s => ({ id: s.id, name: s.name, lon: s.lon, lat: s.lat, status: s.status, coverage: s.coverage, area: area.areas[s.id], city: src.cities[s.id] })),
-  oldmap: src.oldmap, later: data.schools.filter(s => !area.schools.includes(s.id)).map(s => s.name), sources: src.layers, credits: src.credits
+  later: data.schools.filter(s => !area.schools.includes(s.id)).map(s => s.name), sources: src.layers, credits: src.credits
 };
 const strip = s => s.replace(/^import .*$/gm, '').replace(/^export (?=const|function|class|async)/gm, '');
 const js = ['geo', 'judge', 'tiles', 'scene', 'app', 'bench'].map(n => strip(rd(`src/${n}.js`))).join('\n');

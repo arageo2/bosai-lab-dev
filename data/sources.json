@@ -24,37 +24,135 @@
    "url": "https://disaportaldata.gsi.go.jp/raster/05_dosekiryukeikaikuiki/{z}/{x}/{y}.png",
    "z": 14,
    "name": "土石流",
-   "noEmbed": true
+   "noEmbed": true,
+   "zShow": 14,
+   "kind": "zone",
+   "colors": [
+    [
+     230,
+     200,
+     50
+    ],
+    [
+     165,
+     0,
+     33
+    ]
+   ]
   },
   "slide2": {
    "url": "https://disaportaldata.gsi.go.jp/raster/05_kyukeishakeikaikuiki/{z}/{x}/{y}.png",
    "z": 14,
    "name": "急傾斜地の崩壊",
-   "noEmbed": true
+   "noEmbed": true,
+   "zShow": 14,
+   "kind": "zone",
+   "colors": [
+    [
+     250,
+     230,
+     0
+    ],
+    [
+     250,
+     40,
+     0
+    ]
+   ]
   },
   "slide3": {
    "url": "https://disaportaldata.gsi.go.jp/raster/05_jisuberikeikaikuiki/{z}/{x}/{y}.png",
    "z": 14,
    "name": "地すべり",
-   "noEmbed": true
+   "noEmbed": true,
+   "zShow": 14,
+   "kind": "zone",
+   "colors": [
+    [
+     255,
+     153,
+     0
+    ],
+    [
+     180,
+     0,
+     40
+    ]
+   ]
   },
   "inland": {
    "url": "https://disaportaldata.gsi.go.jp/raster/02_naisui_data/{z}/{x}/{y}.png",
    "z": 14,
    "name": "雨水の浸水",
-   "legend": "confirmed"
+   "legend": "confirmed",
+   "zShow": 14,
+   "kind": "depth"
   },
   "surge": {
    "url": "https://disaportaldata.gsi.go.jp/raster/03_hightide_l2_shinsuishin_data/{z}/{x}/{y}.png",
    "z": 14,
    "name": "高潮",
-   "legend": "confirmed"
+   "legend": "confirmed",
+   "zShow": 14,
+   "kind": "depth"
   },
   "tsunami": {
    "url": "https://disaportaldata.gsi.go.jp/raster/04_tsunami_newlegend_data/{z}/{x}/{y}.png",
    "z": 14,
    "name": "津波",
-   "legend": "confirmed"
+   "legend": "confirmed",
+   "zShow": 14,
+   "kind": "depth"
+  },
+  "land": {
+   "url": "https://cyberjapandata.gsi.go.jp/xyz/lcmfc2/{z}/{x}/{y}.png",
+   "z": 15,
+   "name": "土地の成り立ち",
+   "kind": "land",
+   "legendUrl": "https://cyberjapandata.gsi.go.jp/legend/lcmfc2_legend.jpg"
+  },
+  "pale": {
+   "url": "https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png",
+   "z": 15,
+   "name": "今の地図",
+   "kind": "base",
+   "noEmbed": true
+  },
+  "old0": {
+   "url": "https://ktgis.net/kjmapw/kjtilemap/kanto/00/{z}/{x}/{y}.png",
+   "tms": true,
+   "z": 15,
+   "name": "昔の地図",
+   "years": "1894〜1915年",
+   "kind": "base",
+   "noEmbed": true
+  },
+  "old1": {
+   "url": "https://ktgis.net/kjmapw/kjtilemap/kanto/01/{z}/{x}/{y}.png",
+   "tms": true,
+   "z": 15,
+   "name": "昔の地図",
+   "years": "1928〜1945年",
+   "kind": "base",
+   "noEmbed": true
+  },
+  "old2": {
+   "url": "https://ktgis.net/kjmapw/kjtilemap/kanto/02/{z}/{x}/{y}.png",
+   "tms": true,
+   "z": 15,
+   "name": "昔の地図",
+   "years": "1972〜1982年",
+   "kind": "base",
+   "noEmbed": true
+  },
+  "old3": {
+   "url": "https://ktgis.net/kjmapw/kjtilemap/kanto/03/{z}/{x}/{y}.png",
+   "tms": true,
+   "z": 15,
+   "name": "昔の地図",
+   "years": "1988〜2008年",
+   "kind": "base",
+   "noEmbed": true
   }
  },
  "cities": {
@@ -68,17 +166,20 @@
  },
  "credits": [
   [
-   "地理院タイル（標高タイル、全国最新写真）を加工",
+   "地理院タイル",
    "https://maps.gsi.go.jp/development/ichiran.html"
   ],
   [
-   "ハザードマップポータルサイト（洪水浸水想定区域・想定最大規模）",
+   "ハザードマップポータルサイト",
    "https://disaportal.gsi.go.jp/hazardmap/copyright/opendata.html"
+  ],
+  [
+   "今昔マップ on the web",
+   "https://ktgis.net/kjmapw/"
   ],
   [
    "J-SHIS",
    "https://www.j-shis.bosai.go.jp/"
   ]
- ],
- "oldmap": "https://ktgis.net/kjmapw/kjtilemap/kanto/03/14/{x}/{y}.png"
+ ]
 }

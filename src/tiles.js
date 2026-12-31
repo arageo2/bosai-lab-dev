@@ -4,6 +4,7 @@ const HOSTS = {};
 const enqueue = (url, job) => { const h = HOSTS[new URL(url).host] ??= { q: [], busy: 0 }; h.q.push(job); pump(h); };
 const pump = h => { while (h.busy < 10 && h.q.length) { h.busy++; h.q.shift()().finally(() => { h.busy--; pump(h); }); } };
 const memo = new Map();
+export const tileUrl = (layer, z, x, y) => { const s = CFG.sources[layer]; return s.url.replace('{z}', z).replace('{x}', x).replace('{y}', s.tms ? 2 ** z - 1 - y : y); };
 /* HTML に内蔵したタイル。t['層/z/x/y'] = base64、0 = 配信元に画像がない。アドレスに ?net を付けると使わない */
 const EMB = (() => { const e = document.getElementById('tiles'); return e && e.textContent.trim() ? JSON.parse(e.textContent) : null; })(), NET = new URLSearchParams(location.search).has('net');
 const BMP = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' };
@@ -13,7 +14,7 @@ async function inner(b64) {
   return { state: 'ok', img: await createImageBitmap(new Blob([u]), BMP) };
 }
 export function tile(layer, z, x, y) {
-  const url = CFG.sources[layer].url.replace('{z}', z).replace('{x}', x).replace('{y}', y);
+  const url = tileUrl(layer, z, x, y);
   if (memo.has(url)) return memo.get(url);
   const key = `${layer}/${z}/${x}/${y}`; if (EMB && !NET && key in EMB.t) { const p = inner(EMB.t[key]).catch(e => ({ state: 'fail', why: String(e.message || e) })); memo.set(url, p); return p; }
   const p = new Promise(done => {
@@ -49,12 +50,16 @@ const hatch = (c, x, y, w, h) => {
 /** km の四角形にタイルを並べた1枚の絵。取得できない所は灰色のななめ線 */
 export async function mosaic(layer, area, z, box, tick, smooth, onPart) {
   const [l, t] = area.px(box[0], box[1], z), [r, b] = area.px(box[2], box[3], z), c = document.createElement('canvas');
-  c.width = Math.round(r - l); c.height = Math.round(b - t); const x = c.getContext('2d'); x.imageSmoothingEnabled = smooth;
+  c.width = Math.round(r - l); c.height = Math.round(b - t); const x = c.getContext('2d'); x.imageSmoothingEnabled = smooth; const base = layer === 'photo' || CFG.sources[layer].kind === 'base', st = new Map(); if (base) { x.fillStyle = '#d3dcd6'; x.fillRect(0, 0, c.width, c.height); }
   onPart?.(c); const L = Math.round(l), T = Math.round(t), list = area.tiles(z, ...box);
   const got = await Promise.all(list.map(async ([, i, j]) => {
     const g = await tile(layer, z, i, j), X = i * 256 - L, Y = j * 256 - T;
-    if (g.state === 'ok') x.drawImage(g.img, X, Y, 256, 256); else if (g.state === 'fail' || layer === 'photo') hatch(x, X, Y, 256, 256);
-    tick(); onPart?.(c); return g;
+    if (g.state === 'ok') x.drawImage(g.img, X, Y, 256, 256); else if (g.state === 'fail' || base) hatch(x, X, Y, 256, 256);
+    st.set(i + '_' + j, g.state); tick(); onPart?.(c); return g;
   }));
-  return { canvas: c, n: tally(got) };
+  const n = tally(got); // 全部とどいたら、もとの画像は手放す（端末のメモリを節約）
+  if (!n.fail) list.forEach(([, i, j], k) => { memo.delete(tileUrl(layer, z, i, j)); got[k].img?.close(); });
+  /** 画素（ズーム z の世界座標）を読む。[r,g,b,a]／'absent'／'fail' */
+  const px = (i, j) => { const s = st.get((i >> 8) + '_' + (j >> 8)); return s !== 'ok' ? s || 'fail' : [...x.getImageData(i - L, j - T, 1, 1).data]; };
+  return { canvas: c, n, px, z, at: (kx, ky) => px(...area.px(kx, ky, z).map(Math.floor)) };
 }

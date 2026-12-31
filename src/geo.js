@@ -29,8 +29,12 @@ export function makeArea(school, a) {
 export function neededTiles(area, src) {
   const N = area.N, P = area.school, m = area.mpp * .0015, h = src.photo.nearKm / 2, c = v => Math.min(N, Math.max(0, v)), o = new Map();
   const add = (k, z, b) => { for (const t of area.tiles(z, ...b)) o.set([k, ...t].join('/'), [k, ...t]); };
-  add('dem', src.dem.z, [-m, -m, N + m, N + m]); add('photo', src.photo.z, [0, 0, N, N]); add('photo', src.photo.zNear, [c(P.x - h), c(P.y - h), c(P.x + h), c(P.y + h)]); add('flood', src.flood.zShow, [0, 0, N, N]);
-  for (const k in src) if (k !== 'dem' && k !== 'photo') add(k, src[k].z, [P.x - .5, P.y - .5, P.x + .5, P.y + .5]);
+  add('dem', src.dem.z, [-m, -m, N + m, N + m]); add('photo', src.photo.z, [0, 0, N, N]); add('photo', src.photo.zNear, [c(P.x - h), c(P.y - h), c(P.x + h), c(P.y + h)]);
+  for (const k in src) {
+    if (k === 'dem' || k === 'photo' || src[k].kind === 'base') continue;
+    if (src[k].kind !== 'land') add(k, src[k].z, [P.x - .5, P.y - .5, P.x + .5, P.y + .5]);
+    add(k, src[k].zShow || src[k].z, [0, 0, N, N]);
+  }
   return [...o.values()];
 }
 /** 地理院 標高タイル。欠測は NaN（0 m にしない） */
@@ -73,3 +77,23 @@ export function survey(px, cx, cy, mpp, legend = DEPTH, radius = 500) {
   o.read = o.pointState !== 'ok' ? '判定保留' : c && c.hold ? '判定保留' : edge ? '境界' : c ? '着色あり' : '着色なし';
   return o;
 }
+/** 標高の色分け。[この高さ未満, 色]。どの学校でも同じ */
+export const ELEV = [[5, [62, 88, 158]], [10, [72, 128, 188]], [14, [92, 168, 196]], [16, [120, 198, 176]], [18, [160, 218, 150]], [20, [206, 232, 136]], [25, [246, 232, 130]], [30, [246, 204, 110]], [50, [232, 166, 88]], [100, [200, 126, 74]], [200, [156, 90, 62]], [1e9, [112, 66, 52]]];
+export const elevClass = h => ELEV.findIndex(c => h < c[0]);
+export const elevName = i => i === 0 ? `${ELEV[0][0]} m未満` : i === ELEV.length - 1 ? `${ELEV[i - 1][0]} m以上` : `${ELEV[i - 1][0]}〜${ELEV[i][0]} m`;
+/**
+ * 治水地形分類図の色。地図は凡例の色に陰影を重ねてあり、画素の明るさは変わるが、赤−緑・緑−青の差は変わらない。
+ * その差で読む。値は配信画像で測り、公式凡例と見くらべて確かめた。しま模様の区分（旧河道、盛土地など）は読まない
+ */
+export const LAND = [['山地', [255, 229, 178], 26, 51], ['段丘面', [255, 204, 102], 51, 102], ['崖（段丘崖）', [148, 102, 171], 46, -69], ['山麓堆積地形', [203, 169, 102], 34, 67], ['氾濫平野', [229, 255, 216], -26, 39], ['後背湿地', [121, 206, 188], -85, 18], ['微高地（自然堤防）', [255, 255, 102], 0, 153], ['川・水面', [182, 225, 247], -43, -22]]
+  .map(([name, rgb, a, b]) => ({ name, rgb, a, b }));
+export const landColor = (r, g, b) => LAND.find(c => Math.abs(r - g - c.a) <= 4 && Math.abs(g - b - c.b) <= 4) || null;
+/** まわり 11×11 画素の8割以上が同じ区分のときだけ答える。境目、線、模様の所は null（推定しない） */
+export function landClass(px, i, j) {
+  const n = new Map(); let t = 0;
+  for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) { const p = px(i + x, j + y); if (typeof p === 'string') return p; t++; const c = landColor(...p); if (c) n.set(c, (n.get(c) || 0) + 1); }
+  for (const [c, v] of n) if (v / t >= .8) return c;
+  return null;
+}
+/** 断面図の目もり。低い所が読めるよう、いちばん低い所から 30 m 分だけを見せる */
+export const sectionRange = hs => { const v = hs.filter(Number.isFinite); if (!v.length) return null; const lo = Math.floor(Math.min(...v) / 5) * 5; return { lo, hi: lo + 30, cut: Math.max(...v) > lo + 30 }; };

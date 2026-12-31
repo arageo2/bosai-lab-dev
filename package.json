@@ -1,5 +1,5 @@
 {
-  "name": "bosai-lab-dev", "private": true, "version": "0.2.0-s4.2", "type": "module",
+  "name": "bosai-lab-dev", "private": true, "version": "0.3.0-s4.3", "type": "module",
   "description": "防災ラボ S4 開発版（位置は仮）",
   "scripts": {
     "build": "node build.mjs --release dev --embed", "build:public": "node build.mjs --release public",
