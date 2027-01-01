@@ -54,6 +54,26 @@ for (const v of ['', 'NaN', 'Infinity', '1e2', '39.1', '0x8b']) no(`座標が「
 no('S2 の出力がない', g => { g.csv = ''; }); no('S2 の見出しがちがう', g => { g.csv = csvOf(g.rows).replace('point', 'pt'); }); no('S2 の出力を書きかえた（SHA-256 不一致）', g => { g.badSha = true; g.ledger.s2.sha256 = 'a'.repeat(64); }, /SHA-256/); no('S2 に点がない', g => { g.rows = []; });
 no('台帳にない点が S2 にある', g => { g.ledger.schools.pop(); }, /対応しません/); no('S2 にない点を台帳に書く', g => { g.rows.pop(); }, /対応する校地と点がありません/); no('版がちがう', g => { g.rows[0][1] = 'X0'; }); no('同じ校地が2回', g => { g.rows[1][0] = 'A'; }, /2回/); no('確認者が一覧にない', g => { g.rows[0][7] = 'T999'; }, /確認者/); no('承認より後の確認日', g => { g.rows[0][8] = '2026-10-03'; }, /確認日/); no('ありえない日付', g => { g.rows[0][8] = '2026-02-30'; }, /確認日/); no('証跡が http', g => { g.rows[0][6] = 'http://audit.invalid/a'; }, /証跡/); no('利用形態がちがう', g => { g.rows[0][9] = 'presentation'; }, /利用形態/);
 no('台帳がない', g => { g.ledger = null; }, /台帳/); no('公開承認がない', g => { delete g.ledger.approval; }, /公開承認/); no('公開承認が文字の true', g => { g.ledger.approval.approved = 'true'; }, /公開承認/); no('未来の承認', g => { g.ledger.approval.date = '2099-01-01'; }, /公開承認/); no('資料の記録が1つ欠ける', g => { delete g.ledger.layers.surge; }, /資料 surge/); no('凡例が未確認', g => { g.ledger.layers.inland.legend = 'assumed'; }, /凡例/); no('利用条件が未承認', g => { g.ledger.layers.slide1.terms = 'unknown'; }, /利用条件/); no('学校が0校', g => { g.ledger.schools = []; g.rows = []; }); no('見せる範囲がない', g => { delete g.areas.areas.kaku2; }, /見せる範囲/);
+/* ----- S7-2：再試験報告 F1〜F3 の反例と、その仲間 ----- */
+const gPts = { '資料 flood': g => g.ledger.layers.flood, '資料 slide3': g => g.ledger.layers.slide3, 'kaku2 の洪水': g => g.ledger.schools[1].evidence.flood, 'kaku1 のゆれ': g => g.ledger.schools[0].evidence.shake };
+for (const [w, at] of Object.entries(gPts)) {
+  for (const v of ['未確認', ' 未確認 ', '第2版（未確認）', '不明', '仮', '第1版（仮）', '暫定 2026年', '確認中', '要確認 2026', 'TBD', 'ｔｂｄ', 'tbd 2026', 'unknown', 'N/A', 'なし', '－', '???', '…', '最新版', 'あとで書く']) no(`F1 ${w}の版が「${v}」`, g => { at(g).edition = v; }, /edition/);
+  for (const v of ['未確認', '（仮）', 'TBD', 'unknown', '---', '不明な資料']) no(`F1 ${w}の資料名が「${v}」`, g => { at(g).source = v; }, /source/);
+  no(`F2 ${w}の確認日が承認日より後`, g => { at(g).checked = '2026-12-20'; }, /承認日より後/); no(`F2 ${w}の確認日が承認日の翌日`, g => { at(g).checked = '2026-10-03'; }, /承認日より後/);
+  no(`F3 ${w}の証跡が無効なホスト`, g => { at(g).proof = 'https://../x'; }, /証跡/);
+}
+for (const v of ['https://../approval', 'https://./a', 'https://-/a', 'https://a/b', 'https://localhost/a', 'https://-a.go.jp/x', 'https://a-.go.jp/x', 'https://a..jp/x', 'https://.go.jp/x', 'https://go.jp./x', 'https://192.168.0.1/x', 'https://1.2/x', 'https://a.b1/x', 'https://www.gsi.go.jp/', 'https://www.gsi.go.jp', 'https://u@www.gsi.go.jp/x', `https://${'a'.repeat(64)}.jp/x`, 'https://audit.invalid/x', 'https://a.example/x', 'https://a.test/x', 'https://example.com/x', 'https://www.example.org/x', 'http://www.gsi.go.jp/x', 'javascript:alert(1)']) {
+  no(`F3 承認の記録が ${v.slice(0, 40)}`, g => { g.ledger.approval.record = v; }, /公開承認/); no(`F3 S2 の証跡が ${v.slice(0, 40)}`, g => { g.rows[1][6] = v; }, /証跡/);
+}
+for (const v of ['未定', '仮', 'TBD']) no(`F1 承認した人が「${v}」`, g => { g.ledger.approval.by = v; }, /公開承認/); no('F1 S2 の資料が unknown', g => { g.rows[1][5] = 'unknown'; }, /資料/);
+test('S7-2 正例：まぎらわしくても正しい値は通る', () => {
+  const pass = f => assert.deepEqual(releaseProblems('public', pack(f)), []);
+  for (const v of ['令和5年3月', '2026年版', '第１版', '初版', '令和元年', '平成二十九年']) pass(g => { g.ledger.layers.flood.edition = v; g.ledger.schools[1].evidence.flood.edition = v; });
+  for (const v of ['仮屋湾 高潮浸水想定区域図', '不老川 洪水浸水想定区域図', 'Canada 1']) pass(g => { g.ledger.layers.flood.source = v; });
+  for (const v of ['https://www.gsi.go.jp/a', 'https://disaportal.gsi.go.jp/hazardmapportal/hazardmap/copyright/opendata.html', 'https://xn--wgv71a119e.jp/a']) pass(g => { g.ledger.approval.record = v; });
+  pass(g => { for (const e of [...Object.values(g.ledger.layers), ...g.ledger.schools.flatMap(s => Object.values(s.evidence))]) e.checked = g.ledger.approval.date; }); // 承認と同じ日
+});
+test('S7-2 本物の build.mjs：F1〜F3 の反例はどれも終了コード1で、HTML を作らない', () => { for (const f of [g => { g.ledger.schools[1].evidence.flood.edition = '未確認'; }, g => { g.ledger.layers.flood.checked = '2026-12-20'; }, g => { g.ledger.approval.record = 'https://../approval'; }]) { const b = buildPub(f); try { assert.equal(b.status, 1); assert.equal(b.html, null); } finally { b.clean(); } } });
 test('G02 本物の build.mjs：2校目の洪水の欄だけ消すと、終了コード1で HTML を作らない（S5 C5 の反例）', () => { const b = buildPub(g => { delete g.ledger.schools[1].coverage.flood; }); try { assert.equal(b.status, 1); assert.equal(b.html, null); assert.match(b.err, /kaku2：flood/); } finally { b.clean(); } });
 /* ----- S7 G03：土砂災害。3種類の欠けを消さない ----- */
 const Z = SRC.slide1, zl = legendFor(Z), Y = [230, 200, 50, 255], RD = [165, 0, 33, 255], T0 = [0, 0, 0, 0], ODD = [7, 8, 9, 255];

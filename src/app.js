@@ -205,7 +205,7 @@ function pan0() {
 ${bad}<p class="s">地形をタップすると、その場所の高さと土地の種類が出ます。資料：${[S.base === 'photo' ? '航空写真（撮影年は場所でちがう）' : S.base === 'now' || S.base === 'old' && !isOld() ? '地理院タイル 淡色地図' : isOld() ? `今昔マップ on the web（${ERAS[S.era][1]}）` : '標高タイル', ...ORDER.filter(k => S.ov[k]).map(k => k === 'land' ? '治水地形分類図' : Q[k].src)].join('、')}　／　高さは${S.mag}倍に強調${miss}</p>${infoBox()}`;
   }
   if (S.v === 'cmp') b = bad + cmpPan() + `<p class="s">左右は、同じ向き、同じ縮尺、同じ高さの強調（${S.mag}倍）、同じ地図です。学校に順位や点数はつけません。「色なし」は安全の意味ではありません。${miss}</p>${infoBox()}`;
-  if (S.v === 'sum') b = `<div class="why"><h2>${q.w}</h2></div><p class="s">見た地図：${S.used.join('、')}。見えたことと、考えたことを分けて書こう。</p><div class="two">${FIELDS.map(([k, t, h]) => `<label for="${k}">${t}<textarea id="${k}" placeholder="${h}">${esc(nt()[k])}</textarea>${k === 'pre' && nt().pre0 !== null && nt().pre0 !== nt().pre ? `<span class="s">ハザードを見る前に書いた予想：${esc(nt().pre0)}</span>` : ''}</label>`).join('')}</div><div class="why"><button class="go" data-a="copy">まとめをコピー</button><span class="s" id="cp" role="status">書いた文は、この端末の中だけにあります。${S.pt ? '「終わって消す」かページを閉じると、地点といっしょに消えます。' : 'ページを閉じると消えます。'}コピーしてプリントに貼ろう。</span></div>`;
+  if (S.v === 'sum') b = `<div class="why"><h2>${q.w}</h2></div><p class="s">見た地図：${S.used.join('、')}。見えたことと、考えたことを分けて書こう。</p><div class="two">${FIELDS.map(([k, t, h]) => `<label for="${k}">${t}<textarea id="${k}" placeholder="${h}">${esc(nt()[k])}</textarea>${k === 'pre' && nt().pre0 !== null && nt().pre0 !== nt().pre ? `<span class="s">ハザードを見る前に書いた予想：${esc(nt().pre0)}</span>` : ''}</label>`).join('')}</div><div class="why"><button class="go" data-a="copy">まとめをコピー</button><span class="s" id="cp" role="status">書いた文は、この端末の中だけにあります。${S.pt ? '「終わって消す」かページを閉じると、地点といっしょに消えます。' : 'ページを閉じると消えます。'}コピーしてプリントに貼ろう。</span></div><p class="s"><b>「色なし」は安全の意味ではありません。</b>学習用です。災害のときは使わず、市町村の避難情報と最新のハザードマップで判断します。この画面に入っていない災害もあります（火山、液状化、ため池など）。くわしくは、下の「地図の細かさと、使い方の注意」へ。</p>${infoBox()}`;
   p.innerHTML = bar + (S.fold ? '' : b); p.scrollTop = y; prof();
 }
 /** 学校を通る東西の断面 */
@@ -239,13 +239,14 @@ function pop() {
 function head() { keep(document.querySelector('.top'), head0); }
 function head0() {
   const on = S.v !== 'home', old = isOld(), two = S.v === 'cmp' && O; $('nav').hidden = !on; $('split').hidden = !two; app.classList.toggle('pair', !!two); $('ttl').className = S.pt || S.pick ? 'pt' : '';
-  $('ttl').innerHTML = on ? `<button data-a="home">${S.pt || S.pick ? '終わって消す' : '‹ 学校をさがす'}</button><button class="mn" data-a="menu" aria-expanded="${!!S.menu}" aria-controls="ctl">地図の操作</button><h1>${S.pick && !S.pt ? '地点を選ぶ' : S.pt ? '自分で選んだ地点' : two ? `${C.short}と${O.short}` : C.sch.name}</h1>${S.pt ? '<span class="dev vi">学校の位置としては未確認</span><br>' : ''}${DEV ? '<span class="dev">開発版・位置は仮</span>' : ''}<span class="dev cond">${old ? '今の標高に昔の地図をはったもの' : '今の地形'}・${flatNow() ? '平面' : `高さ${S.mag}倍`}</span>${old && !S.pick ? `<br><a class="dev kj" href="https://ktgis.net/kjmapw/" target="_blank" rel="noopener">${ERAS[S.era][1]}　今昔マップ on the web</a>` : ''}` : '';
+  $('ttl').innerHTML = on ? `<button data-a="home">${S.pt || S.pick ? '終わって消す' : '‹ 学校をさがす'}</button><button class="mn" data-a="menu" aria-expanded="${!!S.menu}" aria-controls="ctl">地図の操作</button><h1>${S.pick && !S.pt ? '地点を選ぶ' : S.pt ? '自分で選んだ地点' : two ? `${C.short}と${O.short}` : C.sch.name}</h1>${S.pt ? '<span class="dev vi">学校の位置としては未確認</span><br>' : ''}${DEV ? '<span class="dev">開発版・位置は仮</span>' : ''}<span class="dev cond">${old ? '今の標高に昔の地図をはったもの' : '今の地形'}・${flatNow() ? '平面' : `高さ${S.mag}倍`}</span>${old && !S.pick ? `<br><a class="dev kj" href="https://ktgis.net/kjmapw/" target="_blank" rel="noopener">${ERAS[S.era][1]}　今昔マップ on the web</a>` : ''}${S.noSeat && !S.pt && !S.pick && !two ? `<span class="dev cond" id="sct">${schTag(C)}</span>` : ''}` : '';
   const has = S.hz in ON && !noMap(S.hz);
   $('ctl').innerHTML = !on || S.pick ? '' : `${two ? '' : `<div class="seg" role="group" aria-label="見る場所">${[['all', '全体'], ['sch', S.pt ? '地点' : '学校'], ['riv', '川ぞい'], ['top', '真上']].map(([k, t]) => `<button data-w="${k}" aria-pressed="${S.view === k}">${t}</button>`).join('')}</div>`}<div class="seg"><button data-a="haz" aria-pressed="${has && !!S.ov[S.hz]}" ${has ? '' : 'disabled'}>ハザード</button><button data-a="names" aria-pressed="${S.names && !old}" ${old ? 'disabled title="今の地名なので、昔の地図では出しません"' : ''}>名前</button>${CAN3D ? `<button data-a="flat" aria-pressed="${flatNow()}">平面</button>` : ''}${DEV ? '<button data-b2="open">端末の試験</button>' : ''}</div>`;
   pop(); alertBox(); fit();
 }
 /** 文字を大きくした画面や低い画面で、上のボタンが下の欄にかかるときは、「地図の操作」にまとめる */
-function fit() { app.classList.remove('tight'); const p = $('pan'), t = document.querySelector('.top'), k = !p.hidden && t.getBoundingClientRect().bottom > p.getBoundingClientRect().top - 90; app.classList.toggle('tight', k); app.classList.toggle('menu', k && !!S.menu); }
+function fit() { app.classList.remove('tight'); const p = $('pan'); p.style.maxHeight = ''; const t = document.querySelector('.top'), k = !p.hidden && t.getBoundingClientRect().bottom > p.getBoundingClientRect().top - 90; app.classList.toggle('tight', k); app.classList.toggle('menu', k && !!S.menu);
+  if (k && !S.menu) { const H = app.clientHeight, free = H - t.offsetTop - t.offsetHeight - 150; if (p.offsetHeight > free) p.style.maxHeight = Math.max(free, H * .38) + 'px'; } } // 下の欄を低くして、地図と学校の札が見えるすき間（約140 px）を空ける
 /** 地図の描画が止まったとき、動きがおそいときの知らせ */
 function alertBox() {
   const e = $('alert'), m = lost ? '立体の描画が止まりました。平面の地図に切りかえています。書いた文は残っています。' : S.slow; e.hidden = !m || S.v === 'home'; if (e.dataset.m === m && !e.hidden) return; e.dataset.m = m;
@@ -281,16 +282,24 @@ function paint() {
   }
 }
 /* 札の文字の大きさがあとから変わっても、画面のはしで切れないように置きなおす */
-const tagRo = new ResizeObserver(a => { for (const { target: e } of a) { const p = e.at; if (!p || !e.isConnected) continue; const w = e.offsetWidth, x = cl(p.x - w / 2, p.l + 4, Math.max(p.l + 4, p.l + p.w - w - 4)); e.style.transform = `translate(${x}px,${e.classList.contains('dn') ? p.y + 16 : p.y - e.offsetHeight - p.lift}px)`; } });
+const tagRo = new ResizeObserver(a => { for (const { target: e } of a) if (e.at && e.isConnected) seat(e); });
+/* 札が隠れてはいけない相手：学校名、表示の条件、ボタン、下の欄。見えているものだけ。位置は地図の左上から測る */
+const blocks = () => { const o = app.getBoundingClientRect(); return [...document.querySelectorAll('#ttl>:not(br),#ctl button,#nav button,#pan')].map(e => e.getBoundingClientRect()).filter(r => r.width && r.height).map(r => [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top]); };
+/** 札の置き場所。点の上、下、右、左、ななめの順に、どれとも重ならない所をさがす。なければ札を出さず、学校の標高は画面の上の欄に書く */
+function seat(e) {
+  const p = e.at, w = e.offsetWidth, h = e.offsetHeight, X = cl(p.x - w / 2, p.l + 4, Math.max(p.l + 4, p.l + p.w - w - 4)), no = [...blocks(), ...[...$('tags').children].filter(t => t !== e && t.at && t.box).map(t => t.box)];
+  const at = [['', X, p.y - h - p.lift], ['dn', X, p.y + 16], ['sd', p.x + 16, p.y - h / 2], ['sd', p.x - w - 16, p.y - h / 2], ['sd', p.x + 14, p.y + 12], ['sd', p.x + 14, p.y - h - 12], ['sd', p.x - w - 14, p.y + 12], ['sd', p.x - w - 14, p.y - h - 12]].find(([, x, y]) => x >= p.l + 3 && x + w <= p.l + p.w - 3 && y >= 4 && y + h <= HH - 4 && !no.some(b => x + w > b[0] - 3 && x < b[2] + 3 && y + h > b[1] - 3 && y < b[3] + 3));
+  if (!at && e.alt) { e.innerHTML = e.alt; e.alt = ''; return seat(e); } // くらべる画面では、校名だけに短くして、もう一度さがす
+  e.classList.remove('dn', 'sd'); e.style.visibility = at ? '' : 'hidden'; e.box = at ? [at[1], at[2], at[1] + w, at[2] + h] : null; if (at) { if (at[0]) e.classList.add(at[0]); e.style.transform = `translate(${at[1]}px,${at[2]}px)`; }
+  else if (e.classList.contains('sc') && S.v !== 'cmp' && !S.noSeat && !pt.size) { S.noSeat = true; setTimeout(head); } // くらべる画面では、標高は下の表にある
+}
 const noEle = c => c.n.dem?.fail ? '読みこめません' : 'データなし';
 const schTag = c => isOld() ? `今の${c.short}の場所${DEV ? '（仮）' : ''}` : `${c.short}　${S.v === 'cmp' ? '' : '標高 '}<b>${Number.isFinite(c.ele) ? c.ele.toFixed(1) : ''}</b>${Number.isFinite(c.ele) ? ' m' : !c.dem ? '読みこみ中' : noEle(c)}${DEV ? '（仮）' : ''}`;
 function labels(c, vx, vw, pos) {
-  const mine = [], ban = ['ttl', 'ctl', 'nav'].map(i => $(i).getBoundingClientRect()), put = (html, x, y, cls, lift) => {
-    const q = pos(x, y); if (!q || q[0] < vx || q[0] > vx + vw || q[1] < 0 || q[1] > HH) return; const e = document.createElement('div'); e.className = 'tag ' + cls; e.innerHTML = html; $('tags').append(e); if (cls) { e.at = { x: q[0], y: q[1], l: vx, w: vw, lift }; tagRo.observe(e); }
-    const hw = e.offsetWidth / 2, sc = !!cls, top = q[1] - e.offsetHeight - lift, X = cl(q[0] - hw, vx + 4, Math.max(vx + 4, vx + vw - hw * 2 - 4)); if (!sc && (q[0] - hw < vx + 4 || q[0] + hw > vx + vw - 4 || top < (W < 760 ? 210 : 8))) { e.remove(); return; }
-    e.style.transform = `translate(${X}px,${top}px)`; const r = e.getBoundingClientRect(), hit = m => r.right > m.left - 4 && r.left < m.right + 4 && r.bottom + (sc ? 0 : 16) > m.top - (sc ? 4 : 0) && r.top < m.bottom + 4;
-    if (cls === 'pt' && mine.some(hit)) { e.classList.add('dn'); e.style.transform = `translate(${X}px,${q[1] + 16}px)`; } // 学校の札と重なるときは下に出す
-    else if (!sc && mine.some(hit)) { e.remove(); return; } if (!sc && ban.some(hit)) { e.remove(); return; } if (sc) mine.push(e.getBoundingClientRect());
+  const ban = blocks(), o = app.getBoundingClientRect(), put = (html, x, y, cls, lift) => {
+    const q = pos(x, y); if (!q || q[0] < vx || q[0] > vx + vw || q[1] < 0 || q[1] > HH) return; const e = document.createElement('div'); e.className = 'tag ' + cls; e.innerHTML = html; $('tags').append(e); if (cls) { e.at = { x: q[0], y: q[1], l: vx, w: vw, lift }; if (cls === 'sc' && S.v === 'cmp' && !isOld()) e.alt = c.short; seat(e); tagRo.observe(e); return; }
+    const hw = e.offsetWidth / 2, top = q[1] - e.offsetHeight - lift; if (q[0] - hw < vx + 4 || q[0] + hw > vx + vw - 4 || top < (W < 760 ? 210 : 8)) { e.remove(); return; }
+    e.style.transform = `translate(${q[0] - hw}px,${top}px)`; const r = e.getBoundingClientRect(), hit = b => r.right - o.left > b[0] - 4 && r.left - o.left < b[2] + 4 && r.bottom - o.top + 16 > b[1] && r.top - o.top < b[3] + 4; if ([...ban, ...[...$('tags').children].filter(t => t.box).map(t => t.box)].some(hit)) e.remove(); // 地名は、ほかと重なるなら出さない
   };
   if (S.pt) put('選んだ地点', S.pt.x, S.pt.y, 'pt', 26); else if (!S.pick) put(schTag(c), c.P.x, c.P.y, 'sc', 26); if (S.probe && S.v !== 'cmp') { put('調べた場所', S.probe.x, S.probe.y, 'pt', 16); const q = pos(S.probe.x, S.probe.y); $('pop').classList.toggle('hi', !!q && q[1] > (222 + $('pan').offsetTop) / 2); }
   if (S.names && !isOld()) for (const n of c.sch.area.names) { const [x, y] = lonlat(c, n.lon, n.lat); if (x > 0 && y > 0 && x < c.N && y < c.N) put(n.name, x, y, '', 16); }
@@ -352,11 +361,11 @@ async function loadNow(c) {
 /** 端末のメモリを節約するため、見ている2校のほかは手放す */
 function trim() { for (const [id, c] of places) if (c !== C && c !== O && c.t.all) { c.g?.free(); places.delete(id); } }
 /** 学校を開く。地図の設定は最初にもどし、書いた文は残す */
-function openSchool(id) { C = place(id); if (O === C) O = null; Object.assign(S, { v: 'risk', base: 'photo', era: 0, probe: null, pt: null, pick: false, fold: false, view: 'all' }); Object.assign(cam, at('all')); if (S.start) { Object.assign(S, { veil: true, hz: 'flood', hint: 0, ov: {} }); want(); } else hz('flood'); trim(); load(C); tex(); all(); $('pan').scrollTop = 0; }
+function openSchool(id) { S.noSeat = false; C = place(id); if (O === C) O = null; Object.assign(S, { v: 'risk', base: 'photo', era: 0, probe: null, pt: null, pick: false, fold: false, view: 'all' }); Object.assign(cam, at('all')); if (S.start) { Object.assign(S, { veil: true, hz: 'flood', hint: 0, ov: {} }); want(); } else hz('flood'); trim(); load(C); tex(); all(); $('pan').scrollTop = 0; }
 function openPick(id) { C = place(id); O = null; delete notes.pt; Object.assign(S, { v: 'risk', base: 'photo', era: 0, probe: null, pt: null, pick: true, veil: false, fold: false, view: 'top', hz: 'flood', ov: {}, hint: 0 }); Object.assign(cam, at('top')); trim(); load(C); tex(); all(); }
 function goHome() { delete notes.pt; Object.assign(S, { v: 'home', pt: null, pick: false, probe: null, veil: false, base: 'photo', era: 0, view: 'all' }); Object.assign(cam, at('all')); want(); tex(); all(); }
 function compare(id) { O = place(id); trim(); S.probe = null; load(O); want(); tex(); all(); }
-function goTab(v) {
+function goTab(v) { S.noSeat = false;
   const was = S.v; S.v = v; S.fold = false; if (v === was) { all(); return; }
   if (v === 'cmp') { compare((O || place(CFG.schools.find(s => s.id !== C.sch.id).id)).sch.id); fly('cmp'); } else { if (was === 'cmp') { prune(); fly('all'); } note(); tex(); all(); }
 }
@@ -448,7 +457,7 @@ $('pan').addEventListener('keydown', e => { // タブは左右の矢印キーで
   const b = e.target.closest('[role=tab]'), n = { ArrowRight: 1, ArrowLeft: -1, Home: -9, End: 9 }[e.key]; if (!b || !n) return; e.preventDefault(); const a = [...b.parentNode.querySelectorAll('[role=tab]:not(:disabled)')], i = a.indexOf(b), k = Math.abs(n) === 9 ? n > 0 ? a.length - 1 : 0 : (i + n + a.length) % a.length; a[k].click();
 });
 $('pan').addEventListener('toggle', e => { const k = e.target.dataset?.k; if (k) S.open[k] = e.target.open; }, true);
-const ro = new ResizeObserver(() => { prof(); fit(); draw(); }); for (const e of [app, $('pan'), $('ttl'), $('ctl')]) ro.observe(e);
+let AW = ''; const ro = new ResizeObserver(() => { const a = app.clientWidth + 'x' + app.clientHeight; if (AW && a !== AW && S.noSeat) { S.noSeat = false; head(); } AW = a; prof(); fit(); draw(); }); for (const e of [app, $('pan'), $('ttl'), $('ctl')]) ro.observe(e);
 $('rel').textContent = DEV ? `開発版・位置は仮　${CFG.stage}` : '防災ラボ'; $('cred').innerHTML = '出典（加工して作成）：' + CFG.credits.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join('、');
 globalThis.BL = { pan, get lost() { return lost; }, cards, readAt, legendFor, S, cam, paint, get R() { return R; }, H, pick, report, notes, aim, get L() { return C.L; }, get C() { return C; }, get O() { return O; }, get gl() { return !!C.g && !flatNow(); }, get kept() { return places.size; }, survey: k => C.res[k] };
 S.hid = document.hidden; document.addEventListener('visibilitychange', () => { if (document.hidden) S.hid = true; });
